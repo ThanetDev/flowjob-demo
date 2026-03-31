@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowJob — สรุปการทำงานของระบบ</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Sarabun',sans-serif;background:#0B1120;color:#E2E8F0;font-size:14px;line-height:1.7}
+
+/* SLIDE CONTAINER */
+.slide{min-height:100vh;padding:60px;display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden}
+.slide::after{content:'';position:absolute;top:0;right:0;width:40%;height:100%;background:linear-gradient(135deg,transparent 0%,rgba(21,101,192,.03) 100%);pointer-events:none}
+
+/* SLIDE VARIANTS */
+.slide.cover{background:linear-gradient(135deg,#0D1B3E 0%,#1A237E 40%,#1565C0 100%);text-align:center;justify-content:center;align-items:center}
+.slide.dark{background:#0F172A}
+.slide.blue{background:linear-gradient(180deg,#0D1B3E 0%,#0F172A 100%)}
+.slide.accent{background:linear-gradient(135deg,#0D47A1 0%,#1565C0 100%)}
+.slide.end{background:linear-gradient(135deg,#1A237E 0%,#0D47A1 50%,#1565C0 100%);text-align:center;align-items:center}
+
+/* COVER */
+.cover h1{font-size:56px;font-weight:800;line-height:1.1;letter-spacing:-1px;background:linear-gradient(135deg,#fff 0%,#90CAF9 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.cover .sub{font-size:20px;color:#90CAF9;margin-top:12px;font-weight:400}
+.cover .meta{font-size:14px;color:rgba(255,255,255,.4);margin-top:40px}
+.cover .badge-row{display:flex;gap:12px;margin-top:24px;justify-content:center}
+.cover .cbadge{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:24px;padding:6px 18px;font-size:13px;color:#90CAF9;font-weight:500}
+
+/* SLIDE TITLE */
+.slide-num{font-size:12px;color:#1565C0;font-weight:700;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
+.slide h2{font-size:32px;font-weight:800;color:#fff;margin-bottom:6px;line-height:1.2}
+.slide h2 span{color:#42A5F5}
+.slide .lead{font-size:15px;color:#94A3B8;margin-bottom:28px;max-width:700px}
+
+/* CARDS */
+.card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+.card-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.card-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.card{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:24px;transition:.3s;position:relative;overflow:hidden}
+.card:hover{background:rgba(255,255,255,.07);border-color:rgba(21,101,192,.3)}
+.card .icon{font-size:32px;margin-bottom:12px}
+.card h3{font-size:16px;font-weight:700;color:#fff;margin-bottom:6px}
+.card p{font-size:13px;color:#94A3B8;line-height:1.7}
+.card .tag{display:inline-block;background:rgba(21,101,192,.2);color:#42A5F5;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:600;margin-top:10px}
+.card ul{margin:8px 0 0 16px;font-size:12.5px;color:#94A3B8;line-height:1.8}
+.card ul li::marker{color:#42A5F5}
+.card.highlight{border-color:rgba(21,101,192,.3);background:linear-gradient(135deg,rgba(21,101,192,.08),rgba(21,101,192,.02))}
+
+/* STATUS FLOW */
+.flow-line{display:flex;align-items:center;gap:0;flex-wrap:wrap;row-gap:10px;margin:16px 0}
+.flow-step{display:flex;align-items:center}
+.flow-box{background:rgba(21,101,192,.15);border:1.5px solid rgba(66,165,245,.3);border-radius:22px;padding:8px 16px;font-size:12px;font-weight:600;color:#90CAF9;white-space:nowrap}
+.flow-box.active{background:rgba(255,143,0,.15);border-color:rgba(255,143,0,.4);color:#FFB74D}
+.flow-box.done{background:rgba(46,125,50,.15);border-color:rgba(129,199,132,.3);color:#81C784}
+.flow-arr{color:rgba(66,165,245,.3);margin:0 6px;font-size:16px}
+
+/* ROLE */
+.role-row{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}
+.role-chip{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:10px 16px;font-size:13px;color:#E2E8F0}
+.role-chip .ri{font-size:22px}
+.role-chip b{color:#fff}
+
+/* SCREEN PREVIEW */
+.screen-preview{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;overflow:hidden}
+.screen-topbar{background:rgba(21,101,192,.2);padding:8px 16px;display:flex;align-items:center;gap:8px}
+.screen-topbar .dots{display:flex;gap:4px}
+.screen-topbar .dot{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.15)}
+.screen-topbar .title{font-size:12px;color:#90CAF9;margin-left:8px}
+.screen-body{padding:20px;font-size:12px;color:#64748B}
+.screen-body .mock-row{display:flex;gap:8px;margin-bottom:8px}
+.screen-body .mock-field{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);border-radius:6px;padding:6px 10px;flex:1;font-size:11px;color:#94A3B8}
+.screen-body .mock-btn{background:rgba(21,101,192,.3);border:none;border-radius:6px;padding:6px 14px;color:#90CAF9;font-size:11px;font-weight:600}
+
+/* BENEFIT */
+.benefit-item{display:flex;gap:16px;align-items:flex-start;margin-bottom:20px}
+.benefit-num{width:40px;height:40px;background:linear-gradient(135deg,#1565C0,#42A5F5);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#fff;flex-shrink:0}
+.benefit-text h4{font-size:15px;font-weight:700;color:#fff;margin-bottom:2px}
+.benefit-text p{font-size:13px;color:#94A3B8}
+
+/* DIVIDER */
+.divider{height:1px;background:rgba(255,255,255,.06);margin:24px 0}
+
+/* FOOTER */
+.slide-footer{position:absolute;bottom:24px;left:60px;right:60px;display:flex;justify-content:space-between;font-size:11px;color:rgba(255,255,255,.2)}
+
+@media print{
+  .slide{min-height:auto;page-break-after:always;padding:30px}
+  body{background:#fff;color:#333}
+  .card{border-color:#eee}
+}
+</style>
+</head>
+<body>
+
+<!-- ==================== SLIDE 1: COVER ==================== -->
+<div class="slide cover">
+  <h1>FlowJob</h1>
+  <div class="sub">ระบบจัดการงานบริการครบวงจร</div>
+  <div class="badge-row">
+    <div class="cbadge">11 โมดูล</div>
+    <div class="cbadge">8 บทบาท</div>
+    <div class="cbadge">3 ระดับอนุมัติ</div>
+    <div class="cbadge">19 สถานะ</div>
+  </div>
+  <div class="meta">สรุปขอบเขตการทำงานของระบบ — เอกสารนำเสนอ</div>
+</div>
+
+<!-- ==================== SLIDE 2: ปัญหาปัจจุบัน ==================== -->
+<div class="slide dark">
+  <div class="slide-num">ปัญหาที่พบ</div>
+  <h2>ทำไมต้อง <span>เปลี่ยน</span> จากระบบเดิม?</h2>
+  <div class="lead">ปัญหาที่เกิดจากการใช้ AppSheet + Excel + FlowAccount แยกกัน</div>
+
+  <div class="card-grid-3">
+    <div class="card">
+      <div class="icon">📊</div>
+      <h3>ข้อมูลกระจาย</h3>
+      <p>งานบันทึกอยู่หลายที่ — AppSheet, Excel, FlowAccount — ไม่เชื่อมกัน ต้องคีย์ซ้ำ เสี่ยงผิดพลาด</p>
+    </div>
+    <div class="card">
+      <div class="icon">⏱️</div>
+      <h3>ติดตามงานช้า</h3>
+      <p>ไม่รู้สถานะงานแบบ Real-time ว่าช่างอยู่ไหน ทำถึงขั้นตอนไหน ต้องโทรถามทีละคน</p>
+    </div>
+    <div class="card">
+      <div class="icon">💰</div>
+      <h3>ปิดต้นทุนล่าช้า</h3>
+      <p>คำนวณค่าแรง ค่าเดินทาง ค่าอะไหล่ ด้วยมือ — ใช้เวลานาน ผิดพลาดบ่อย รู้ GP ช้า</p>
+    </div>
+    <div class="card">
+      <div class="icon">📦</div>
+      <h3>เบิกอะไหล่วุ่นวาย</h3>
+      <p>ตั้งเบิก อนุมัติ จัดส่ง คืนของ ไม่มีระบบกลาง ทำให้ตกหล่นหรือเบิกซ้ำ</p>
+    </div>
+    <div class="card">
+      <div class="icon">📱</div>
+      <h3>ช่างใช้งานยาก</h3>
+      <p>ช่างในพื้นที่ต้องบันทึกในหลายแอป ไม่มีเช็คอิน GPS ไม่มีอัพโหลดรูปที่เชื่อมกับงาน</p>
+    </div>
+    <div class="card">
+      <div class="icon">🧾</div>
+      <h3>บัญชีไม่เชื่อมกัน</h3>
+      <p>วางบิล รับชำระ ออกใบเสร็จ ยังแยกระบบกับงานซ่อม — ตรวจสอบย้อนกลับยาก</p>
+    </div>
+  </div>
+  <div class="slide-footer"><span>FlowJob</span><span>สรุปการทำงาน</span></div>
+</div>
+
+<!-- ==================== SLIDE 3: ภาพรวมระบบ ==================== -->
+<div class="slide blue">
+  <div class="slide-num">ภาพรวม</div>
+  <h2>FlowJob <span>แก้ทุกปัญหา</span> ในระบบเดียว</h2>
+  <div class="lead">ครอบคลุมทั้ง 8 ฝ่าย ตั้งแต่รับงานจนปิด JOB</div>
+
+  <div class="flow-line">
+    <div class="flow-step"><div class="flow-box">📥 รับงาน</div><div class="flow-arr">→</div></div>
+    <div class="flow-step"><div class="flow-box">📌 มอบหมาย</div><div class="flow-arr">→</div></div>
+    <div class="flow-step"><div class="flow-box">📍 เช็คอิน</div><div class="flow-arr">→</div></div>
+    <div class="flow-step"><div class="flow-box active">⚙️ ดำเนินงาน</div><div class="flow-arr">→</div></div>
+    <div class="flow-step"><div class="flow-box">🔍 ตรวจสอบ</div><div class="flow-arr">→</div></div>
+    <div class="flow-step"><div class="flow-box">📄 เสนอราคา</div><div class="flow-arr">→</div></div>
+    <div class="flow-step"><div class="flow-box">💰 ปิดต้นทุน</div><div class="flow-arr">→</div></div>
+    <div class="flow-step"><div class="flow-box done">🔒 ปิด JOB</div></div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="role-row">
+    <div class="role-chip"><div class="ri">📞</div><div><b>Call Center</b><br><span style="font-size:11px;color:#94A3B8">รับงาน มอบหมาย ตรวจสอบ</span></div></div>
+    <div class="role-chip"><div class="ri">👷</div><div><b>ช่างชาญเทค</b><br><span style="font-size:11px;color:#94A3B8">เช็คอิน ทำงาน บันทึกผล</span></div></div>
+    <div class="role-chip"><div class="ri">🔧</div><div><b>แอดมินช่าง</b><br><span style="font-size:11px;color:#94A3B8">เบิกอะไหล่ จ่ายงานส่ง</span></div></div>
+    <div class="role-chip"><div class="ri">📦</div><div><b>สต็อค</b><br><span style="font-size:11px;color:#94A3B8">จ่ายของ PR รับเข้า</span></div></div>
+    <div class="role-chip"><div class="ri">🛒</div><div><b>จัดซื้อ</b><br><span style="font-size:11px;color:#94A3B8">PO เปรียบเทียบราคา</span></div></div>
+    <div class="role-chip"><div class="ri">🚚</div><div><b>แมส/จัดส่ง</b><br><span style="font-size:11px;color:#94A3B8">จัดส่ง รับหน้าร้าน</span></div></div>
+    <div class="role-chip"><div class="ri">📋</div><div><b>แอดมิน</b><br><span style="font-size:11px;color:#94A3B8">เสนอราคา ปิดต้นทุน</span></div></div>
+    <div class="role-chip"><div class="ri">🧾</div><div><b>บัญชี</b><br><span style="font-size:11px;color:#94A3B8">วางบิล รับชำระ ใบเสร็จ</span></div></div>
+  </div>
+  <div class="slide-footer"><span>FlowJob</span><span>สรุปการทำงาน</span></div>
+</div>
+
+<!-- ==================== SLIDE 4: โมดูล 1-3 ==================== -->
+<div class="slide dark">
+  <div class="slide-num">โมดูลหลัก</div>
+  <h2>รับงาน → มอบหมาย → <span>ช่างเข้างาน</span></h2>
+  <div class="lead">จุดเริ่มต้นของทุก JOB — Call Center รับงาน จ่ายงานให้ช่าง ช่างเช็คอินเข้าหน้างาน</div>
+
+  <div class="card-grid">
+    <div class="card highlight">
+      <div class="icon">📥</div>
+      <h3>1. รับงาน</h3>
+      <div class="tag">Call Center</div>
+      <ul>
+        <li>สร้างเลข JOB อัตโนมัติ (ไม่ซ้ำ)</li>
+        <li>เลือกลูกค้า สาขา ที่อยู่ (จาก Master Data)</li>
+        <li>ประเภทงาน: CM / PM / ขายอะไหล่ / อื่นๆ</li>
+        <li>สถานะเลขคำสั่งงานลูกค้า (PO/WO)</li>
+        <li>งานในคอนแทรค / นอกคอนแทรค</li>
+        <li>รายละเอียดปัญหา + ผู้รับงาน</li>
+      </ul>
+    </div>
+    <div class="card highlight">
+      <div class="icon">📌</div>
+      <h3>2. มอบหมายงาน</h3>
+      <div class="tag">Call Center</div>
+      <ul>
+        <li>สร้างเลขงานประจำวัน (รันออโต้/เดือน)</li>
+        <li>เลือกทีมช่าง: ชาญเทค หรือ ผู้รับเหมา</li>
+        <li>ระบุหัวหน้าทีม + ลูกทีม + ทะเบียนรถ</li>
+        <li>รองรับเข้างานหลายวันใน JOB เดียว</li>
+        <li>แจ้งเตือนช่างผ่าน Line ทันที</li>
+        <li>งานปกติ / งาน Recall</li>
+      </ul>
+    </div>
+    <div class="card highlight">
+      <div class="icon">📍</div>
+      <h3>3. เช็คอิน + บันทึกงาน</h3>
+      <div class="tag">ช่างชาญเทค</div>
+      <ul>
+        <li>เช็คอิน GPS + ถ่ายรูปเลขไมค์รถ</li>
+        <li>บันทึกผลตรวจเช็ค + รูปภาพประกอบ</li>
+        <li>เลือก "ปิดงาน" หรือ "พักงาน"</li>
+        <li>อัพโหลดใบเซอร์วิส</li>
+        <li>ระบุอะไหล่ที่ใช้ + การแก้ไข</li>
+        <li>ใช้งานบนมือถือ (Responsive)</li>
+      </ul>
+    </div>
+  </div>
+  <div class="slide-footer"><span>FlowJob</span><span>สรุปการทำงาน</span></div>
+</div>
+
+<!-- ==================== SLIDE 5: โมดูล 4-5 ==================== -->
+<div class="slide blue">
+  <div class="slide-num">ตรวจสอบ + อะไหล่</div>
+  <h2>ตรวจสอบงาน → <span>เบิกอะไหล่</span> → จัดส่ง</h2>
+  <div class="lead">หลังช่างบันทึกงานเสร็จ — Call Center ตรวจสอบ ตั้งเบิกอะไหล่ ติดตามจัดส่ง</div>
+
+  <div class="card-grid-2">
+    <div class="card highlight">
+      <div class="icon">🔍</div>
+      <h3>4. ตรวจสอบงาน (Approver 1)</h3>
+      <div class="tag">Call Center ตรวจสอบ</div>
+      <ul>
+        <li>ตรวจสอบข้อมูลที่ช่างบันทึกมา</li>
+        <li>กำหนดระดับความสำคัญ (ด่วน/ปกติ)</li>
+        <li>เลือกประเภทรายการ:
+          <ul style="margin:0">
+            <li>ไม่ต้องเสนอราคา</li>
+            <li>รออนุมัติไม่ต้องเสนอราคา</li>
+            <li>ส่งเรื่องเสนอราคาขออนุมัติ</li>
+          </ul>
+        </li>
+        <li>ตั้งเบิกอะไหล่ (ถ้าจำเป็น)</li>
+        <li>สถานะย่อย: รอเสนอราคา / รออนุมัติเปลี่ยนอะไหล่ / อนุมัติแล้ว</li>
+        <li>เลือกเบิกเลขงานนี้ หรือเปิดเลขงานใหม่</li>
+      </ul>
+    </div>
+    <div class="card highlight">
+      <div class="icon">📦</div>
+      <h3>5. เบิก-ส่ง-คืน สินค้า + จัดส่ง</h3>
+      <div class="tag">สต็อค + แอดมินช่าง + จัดส่ง</div>
+      <ul>
+        <li><b>3 ประเภท:</b> เบิกสินค้า / ส่งสินค้า / คืนสินค้า</li>
+        <li>คำนวณราคาอัตโนมัติ:
+          <ul style="margin:0">
+            <li>เบิก = ราคาปกติ</li>
+            <li>คืน = จำนวนติดลบ</li>
+            <li>ส่ง = ราคาเป็น 0</li>
+          </ul>
+        </li>
+        <li>ตรวจสต็อค MIN → เปิด PR → จัดซื้อ PO</li>
+        <li>ติดตามจัดส่ง / แมสรับหน้าร้าน</li>
+        <li>ปิดงานจัดส่งเมื่อเสร็จ</li>
+        <li>รวบรวมบิลส่งบัญชี</li>
+      </ul>
+    </div>
+  </div>
+  <div class="slide-footer"><span>FlowJob</span><span>สรุปการทำงาน</span></div>
+</div>
+
+<!-- ==================== SLIDE 6: โมดูล 6-8 ==================== -->
+<div class="slide dark">
+  <div class="slide-num">การเงิน</div>
+  <h2>เสนอราคา → ปิดต้นทุน → <span>บัญชี</span></h2>
+  <div class="lead">จบงานครบวงจร — จากเสนอราคาลูกค้า ไปจนถึงรับชำระเงิน</div>
+
+  <div class="card-grid">
+    <div class="card highlight">
+      <div class="icon">📄</div>
+      <h3>6. เสนอราคา (Approver 2)</h3>
+      <div class="tag">แอดมิน</div>
+      <ul>
+        <li>แอดมินตรวจสอบรายละเอียดอีกรอบ</li>
+        <li>สร้างใบเสนอราคา + เลขที่อัตโนมัติ</li>
+        <li>ระบุรายละเอียด + สรุปยอดเงิน</li>
+        <li>อัพโหลดไฟล์ใบเสนอราคา</li>
+        <li>สรุปยอดเงินทั้งหมดของ JOB</li>
+      </ul>
+    </div>
+    <div class="card highlight">
+      <div class="icon">💰</div>
+      <h3>7. ปิดต้นทุน (Approver 3)</h3>
+      <div class="tag">แอดมิน + ผู้จัดการ</div>
+      <ul>
+        <li><b>คำนวณอัตโนมัติ 6 หมวด:</b></li>
+        <li>ต่อรองราคา (เฉพาะ CP Axtra)</li>
+        <li>ต้นทุนอุปกรณ์ (เบิก – คืน)</li>
+        <li>ต้นทุนเดินทาง (จากเลขไมค์)</li>
+        <li>ค่าแรงช่าง (ชั่วโมง × คน)</li>
+        <li>ค่าผู้รับเหมา + ค่าใช้จ่ายอื่น</li>
+        <li><b>สรุป GP อัตโนมัติ</b> → Approver 3 อนุมัติ</li>
+      </ul>
+    </div>
+    <div class="card highlight">
+      <div class="icon">🧾</div>
+      <h3>8. บัญชี</h3>
+      <div class="tag">ฝ่ายบัญชี</div>
+      <ul>
+        <li>ตรวจสอบข้อมูลการปิด JOB</li>
+        <li>ตรวจบิลจัดซื้อ / ใบกำกับภาษี</li>
+        <li>เปิดบิล + วางบิลลูกค้า</li>
+        <li>บันทึกรับชำระเงิน</li>
+        <li>ออกใบเสร็จรับเงิน</li>
+        <li>จ่ายซัพพลายเออร์ตามรอบ</li>
+      </ul>
+    </div>
+  </div>
+  <div class="slide-footer"><span>FlowJob</span><span>สรุปการทำงาน</span></div>
+</div>
+
+<!-- ==================== SLIDE 7: สูตรคำนวณต้นทุน ==================== -->
+<div class="slide blue">
+  <div class="slide-num">จุดเด่น</div>
+  <h2>คำนวณต้นทุน + GP <span>อัตโนมัติ</span></h2>
+  <div class="lead">ไม่ต้องใช้ Excel — ระบบคำนวณให้หมด</div>
+
+  <div class="card-grid-2">
+    <div class="card">
+      <h3>🚗 ต้นทุนเดินทาง</h3>
+      <p>คำนวณจาก<b>เลขไมค์รถ</b>ที่ช่างถ่ายตอนเช็คอิน</p>
+      <div style="background:rgba(0,0,0,.2);border-radius:8px;padding:12px;margin-top:10px;font-family:monospace;font-size:12px;color:#42A5F5">
+        ระยะทาง = ไมค์ถึงที่ – ไมค์ก่อนหน้า<br>
+        ต้นทุน = ระยะทาง × 9 บาท/กม.
+      </div>
+    </div>
+    <div class="card">
+      <h3>👷 ค่าแรงช่าง</h3>
+      <p>คำนวณจาก<b>เวลาเข้า-ออกงาน</b> × จำนวนช่าง</p>
+      <div style="background:rgba(0,0,0,.2);border-radius:8px;padding:12px;margin-top:10px;font-family:monospace;font-size:12px;color:#42A5F5">
+        ชั่วโมง = เวลาออก – เวลาเข้า<br>
+        ค่าแรง = ชั่วโมง × 183 บาท × จำนวนช่าง
+      </div>
+    </div>
+    <div class="card">
+      <h3>📦 ต้นทุนอุปกรณ์</h3>
+      <p>คำนวณจาก<b>รายการเบิก-คืน</b>สินค้าอัตโนมัติ</p>
+      <div style="background:rgba(0,0,0,.2);border-radius:8px;padding:12px;margin-top:10px;font-family:monospace;font-size:12px;color:#42A5F5">
+        ต้นทุน = มูลค่าเบิก – มูลค่าคืน
+      </div>
+    </div>
+    <div class="card">
+      <h3>🏷️ ต่อรองราคา (CP Axtra)</h3>
+      <p>ใช้เฉพาะลูกค้า CP Axtra — คำนวณอัตโนมัติ</p>
+      <div style="background:rgba(0,0,0,.2);border-radius:8px;padding:12px;margin-top:10px;font-family:monospace;font-size:12px;color:#42A5F5">
+        CM = ยอดขาย × 5%<br>
+        ขายอะไหล่ = ยอดขาย × 2%
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:20px;text-align:center;background:linear-gradient(135deg,rgba(46,125,50,.1),rgba(46,125,50,.05));border-color:rgba(129,199,132,.2)">
+    <h3 style="color:#81C784;font-size:18px">สรุป GP อัตโนมัติ</h3>
+    <p style="font-size:14px;color:#A5D6A7">กำไร = ยอดขายรวม – ต้นทุนรวม (ทั้ง 6 หมวด) → <b>เห็น GP% ทันที</b> ไม่ต้องรอบัญชีคำนวณ</p>
+  </div>
+  <div class="slide-footer"><span>FlowJob</span><span>สรุปการทำงาน</span></div>
+</div>
+
+<!-- ==================== SLIDE 8: ฟีเจอร์เสริม ==================== -->
+<div class="slide dark">
+  <div class="slide-num">ฟีเจอร์เสริม</div>
+  <h2>สิ่งที่ได้ <span>เพิ่มเติม</span></h2>
+  <div class="lead">นอกจากโมดูลหลักแล้ว ยังมีฟีเจอร์ที่ช่วยให้ทำงานง่ายขึ้น</div>
+
+  <div class="card-grid-3">
+    <div class="card">
+      <div class="icon">📱</div>
+      <h3>มือถือ Friendly</h3>
+      <p>ช่างใช้งานบนมือถือ — เช็คอิน ถ่ายรูป บันทึกงาน ได้โดยไม่ต้องเปิดคอม</p>
+    </div>
+    <div class="card">
+      <div class="icon">🔔</div>
+      <h3>แจ้งเตือน Line</h3>
+      <p>แจ้งเตือนทันทีเมื่อมีงานใหม่ สถานะเปลี่ยน รออนุมัติ ไม่พลาดงานสำคัญ</p>
+    </div>
+    <div class="card">
+      <div class="icon">🔒</div>
+      <h3>สิทธิ์ตามบทบาท</h3>
+      <p>แต่ละฝ่ายเห็นเฉพาะข้อมูลของตัวเอง — ช่างเห็นงานช่าง บัญชีเห็นงานบัญชี</p>
+    </div>
+    <div class="card">
+      <div class="icon">📊</div>
+      <h3>Dashboard สรุป</h3>
+      <p>เห็นสถานะงานทั้งหมดในหน้าเดียว — กี่งานรอมอบหมาย กี่งานเสร็จ GP เท่าไหร่</p>
+    </div>
+    <div class="card">
+      <div class="icon">📄</div>
+      <h3>Export PDF / Excel</h3>
+      <p>พิมพ์ใบเสนอราคา ใบเซอร์วิส สรุปงาน Export ข้อมูลเป็น Excel ได้</p>
+    </div>
+    <div class="card">
+      <div class="icon">🔐</div>
+      <h3>Lock เมื่ออนุมัติ</h3>
+      <p>เมื่อ Approver 3 อนุมัติปิด JOB แล้ว — ล็อคทุกอย่าง ไม่มีใครแก้ไขได้</p>
+    </div>
+  </div>
+  <div class="slide-footer"><span>FlowJob</span><span>สรุปการทำงาน</span></div>
+</div>
+
+<!-- ==================== SLIDE 9: ก่อน vs หลัง ==================== -->
+<div class="slide blue">
+  <div class="slide-num">เปรียบเทียบ</div>
+  <h2>ก่อน vs <span>หลัง</span> ใช้ FlowJob</h2>
+
+  <div class="card-grid-2">
+    <div class="card" style="border-color:rgba(198,40,40,.2);background:rgba(198,40,40,.05)">
+      <h3 style="color:#EF9A9A">ก่อน (ระบบเดิม)</h3>
+      <ul style="color:#EF9A9A">
+        <li>คีย์ข้อมูลซ้ำ 3 ที่ (AppSheet + Excel + FlowAccount)</li>
+        <li>โทรถามช่างทีละคนว่างานถึงไหน</li>
+        <li>คำนวณต้นทุนด้วย Excel — ใช้เวลา ผิดบ่อย</li>
+        <li>เบิกอะไหล่ผ่าน chat/โทรศัพท์ — ตกหล่น</li>
+        <li>ปิด JOB ล่าช้า — รู้ GP ช้ามาก</li>
+        <li>ช่างบันทึกงานใน AppSheet — ไม่มี GPS/รูป</li>
+        <li>บัญชีต้องเช็คเอกสารจากหลายแหล่ง</li>
+      </ul>
+    </div>
+    <div class="card" style="border-color:rgba(46,125,50,.3);background:rgba(46,125,50,.05)">
+      <h3 style="color:#81C784">หลัง (FlowJob)</h3>
+      <ul style="color:#A5D6A7">
+        <li>บันทึกครั้งเดียว — ทุกฝ่ายเห็นข้อมูลเดียวกัน</li>
+        <li>เห็นสถานะ Real-time บน Dashboard ทันที</li>
+        <li>ต้นทุน + GP คำนวณอัตโนมัติ 6 หมวด</li>
+        <li>เบิก-ส่ง-คืนในระบบ — ติดตามได้ ไม่ตกหล่น</li>
+        <li>ปิด JOB ได้เร็ว — เห็น GP ทันที</li>
+        <li>ช่างเช็คอิน GPS + รูปไมค์ + รูปงาน ในระบบเดียว</li>
+        <li>บัญชีเห็นทุกอย่างในที่เดียว — ตรวจสอบง่าย</li>
+      </ul>
+    </div>
+  </div>
+  <div class="slide-footer"><span>FlowJob</span><span>สรุปการทำงาน</span></div>
+</div>
+
+<!-- ==================== SLIDE 10: แผนดำเนินงาน ==================== -->
+<div class="slide dark">
+  <div class="slide-num">แผนงาน</div>
+  <h2>แบ่งเป็น <span>2 Part</span> ใช้งานได้เร็ว</h2>
+  <div class="lead">ไม่ต้องรอ 3 เดือน — Part 1 ใช้ได้จริงใน 6 สัปดาห์</div>
+
+  <div class="card-grid-2">
+    <div class="card" style="border-color:rgba(21,101,192,.3);background:linear-gradient(135deg,rgba(21,101,192,.1),rgba(21,101,192,.03))">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <h3 style="margin:0">Part 1 — ระบบหลัก</h3>
+        <span style="background:#1565C0;color:#fff;padding:4px 12px;border-radius:12px;font-size:12px;font-weight:700">6 สัปดาห์</span>
+      </div>
+      <ul>
+        <li><b>Dashboard</b> — สรุปสถานะงานทั้งหมด</li>
+        <li><b>รับงาน</b> — สร้าง JOB อัตโนมัติ</li>
+        <li><b>มอบหมายงาน</b> — จ่ายงานช่าง/ผู้รับเหมา</li>
+        <li><b>บันทึกการทำงาน</b> — เช็คอิน + ไมค์ + รูป</li>
+        <li><b>ตรวจสอบงาน</b> — Approver 1 + ตั้งเบิก</li>
+        <li><b>Login/Permission</b> — 8 บทบาท</li>
+        <li><b>แจ้งเตือน Line</b></li>
+        <li><b>Mobile Responsive</b></li>
+      </ul>
+      <p style="margin-top:12px;color:#42A5F5;font-weight:700;font-size:15px">ใช้งานจริงได้ทันทีหลังส่งมอบ</p>
+    </div>
+    <div class="card" style="border-color:rgba(255,143,0,.3);background:linear-gradient(135deg,rgba(255,143,0,.08),rgba(255,143,0,.02))">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <h3 style="margin:0">Part 2 — ระบบเพิ่มเติม</h3>
+        <span style="background:#FF8F00;color:#fff;padding:4px 12px;border-radius:12px;font-size:12px;font-weight:700">4-6 สัปดาห์</span>
+      </div>
+      <ul>
+        <li><b>เบิก-ส่ง-คืน สินค้า</b> — สต็อค + PR</li>
+        <li><b>จัดส่ง / แมส</b> — ติดตามจัดส่ง</li>
+        <li><b>เสนอราคา</b> — Approver 2 + ใบเสนอราคา</li>
+        <li><b>ปิดต้นทุน</b> — 6 หมวดคำนวณ + GP</li>
+        <li><b>บัญชี</b> — วางบิล + รับชำระ + ใบเสร็จ</li>
+        <li><b>รายงาน + Export</b> — PDF / Excel</li>
+        <li><b>Testing + Deploy + สอนใช้งาน</b></li>
+      </ul>
+      <p style="margin-top:12px;color:#FFB74D;font-weight:700;font-size:15px">ต่อยอดจาก Part 1 ครบวงจร</p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:20px;text-align:center">
+    <p style="font-size:16px;color:#fff"><b>รวมระยะเวลาทั้งหมด: 10-12 สัปดาห์</b></p>
+    <p style="color:#94A3B8">Part 1 ใช้งานได้ตั้งแต่สัปดาห์ที่ 6 — ไม่ต้องรอจบทั้งโปรเจค</p>
+  </div>
+  <div class="slide-footer"><span>FlowJob</span><span>สรุปการทำงาน</span></div>
+</div>
+
+<!-- ==================== SLIDE 11: สิ่งที่ได้รับ ==================== -->
+<div class="slide blue">
+  <div class="slide-num">สิ่งที่ได้รับ</div>
+  <h2>ส่งมอบ <span>ครบชุด</span></h2>
+
+  <div class="card-grid-3">
+    <div class="card"><div class="icon">💻</div><h3>Source Code ทั้งหมด</h3><p>Frontend + Backend ครบ — เป็นของท่าน 100%</p></div>
+    <div class="card"><div class="icon">🗄️</div><h3>Database + Script</h3><p>ฐานข้อมูลพร้อม Migration Script</p></div>
+    <div class="card"><div class="icon">🚀</div><h3>Deploy บน Server</h3><p>ติดตั้งให้เสร็จพร้อมใช้งาน</p></div>
+    <div class="card"><div class="icon">📖</div><h3>สอนใช้งาน</h3><p>สอนทีมงานให้ใช้ระบบได้</p></div>
+    <div class="card"><div class="icon">🛡️</div><h3>Support ฟรี 3 เดือน</h3><p>แก้ Bug + ปรับแต่งเล็กน้อย ฟรี 3 เดือนแรก</p></div>
+    <div class="card"><div class="icon">📞</div><h3>Maintenance ต่อเนื่อง</h3><p>ดูแลระบบรายเดือนหลังจากนั้น (ถ้าต้องการ)</p></div>
+  </div>
+  <div class="slide-footer"><span>FlowJob</span><span>สรุปการทำงาน</span></div>
+</div>
+
+<!-- ==================== SLIDE 12: END ==================== -->
+<div class="slide end">
+  <div style="margin-bottom:40px">
+    <h1 style="font-size:48px;font-weight:800;color:#fff">FlowJob</h1>
+    <div style="font-size:18px;color:#90CAF9;margin-top:8px">ระบบจัดการงานบริการครบวงจร</div>
+  </div>
+
+  <div class="badge-row" style="justify-content:center;margin-bottom:40px">
+    <div class="cbadge">11 โมดูล</div>
+    <div class="cbadge">8 บทบาท</div>
+    <div class="cbadge">ใช้ได้จริงใน 6 สัปดาห์</div>
+    <div class="cbadge">Support ฟรี 3 เดือน</div>
+  </div>
+
+  <div style="max-width:500px;margin:0 auto">
+    <div class="card" style="text-align:center;background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.15)">
+      <h3 style="color:#fff;font-size:16px;margin-bottom:8px">ติดต่อผู้พัฒนา</h3>
+      <p style="font-size:14px;color:#CBD5E1">
+        [ชื่อ-นามสกุล]<br>
+        โทร: [เบอร์โทรศัพท์]<br>
+        Line: [Line ID]<br>
+        อีเมล: [อีเมล]
+      </p>
+    </div>
+  </div>
+
+  <div style="margin-top:40px;font-size:12px;color:rgba(255,255,255,.25)">
+    เอกสารนี้จัดทำขึ้นเพื่อนำเสนอขอบเขตการทำงานของระบบ FlowJob เท่านั้น<br>
+    รายละเอียดทางเทคนิค สูตรคำนวณ และ Source Code เป็นทรัพย์สินทางปัญญาของผู้พัฒนา
+  </div>
+</div>
+
+</body>
+</html>

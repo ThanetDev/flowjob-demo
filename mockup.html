@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowJob V2 - ระบบจัดการงานบริการ (ครบวงจร)</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Sarabun',sans-serif;background:#F0F4F8;color:#1a1a2e;display:flex;min-height:100vh;font-size:14px}
+
+/* SIDEBAR */
+#sidebar{width:230px;background:linear-gradient(180deg,#1565C0 0%,#0D47A1 100%);color:#fff;display:flex;flex-direction:column;flex-shrink:0;position:fixed;height:100vh;z-index:100;overflow-y:auto}
+.sb-logo{padding:18px 16px 14px;border-bottom:1px solid rgba(255,255,255,.15)}
+.sb-logo h1{font-size:20px;font-weight:700;letter-spacing:.5px}
+.sb-logo span{font-size:11px;opacity:.7;display:block;margin-top:2px}
+.sb-section{padding:6px 0 2px;border-bottom:1px solid rgba(255,255,255,.08)}
+.sb-section-title{font-size:10px;text-transform:uppercase;letter-spacing:1px;opacity:.45;padding:8px 18px 4px;font-weight:600}
+.nav-item{display:flex;align-items:center;gap:9px;padding:9px 18px;cursor:pointer;border-left:3px solid transparent;transition:.2s;font-size:13px}
+.nav-item:hover{background:rgba(255,255,255,.1);border-left-color:rgba(255,255,255,.4)}
+.nav-item.active{background:rgba(255,255,255,.15);border-left-color:#FF8F00;font-weight:600}
+.nav-item .icon{font-size:15px;width:18px;text-align:center}
+.sb-footer{padding:12px 18px;border-top:1px solid rgba(255,255,255,.15);font-size:11px;opacity:.6;margin-top:auto}
+
+/* MAIN */
+#main{margin-left:230px;flex:1;display:flex;flex-direction:column;min-height:100vh}
+.topbar{background:#fff;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 1px 4px rgba(0,0,0,.08);position:sticky;top:0;z-index:50}
+.topbar-title{font-size:17px;font-weight:700;color:#1565C0}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.badge-notif{background:#FF8F00;color:#fff;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.user-avatar{width:32px;height:32px;background:#1565C0;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700}
+.content{padding:20px 24px;flex:1}
+
+/* SCREEN */
+.screen{display:none}.screen.active{display:block}
+
+/* CARDS */
+.cards-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;margin-bottom:20px}
+.card{background:#fff;border-radius:10px;padding:16px 18px;box-shadow:0 1px 6px rgba(0,0,0,.07);border-left:4px solid #e0e0e0;position:relative}
+.card .card-num{font-size:28px;font-weight:700;line-height:1.1}
+.card .card-label{font-size:12px;color:#666;margin-top:3px}
+.card .card-icon{position:absolute;top:14px;right:14px;font-size:22px;opacity:.15}
+
+/* FLOW */
+.flow-box{background:#fff;border-radius:10px;padding:16px 20px;margin-bottom:20px;box-shadow:0 1px 6px rgba(0,0,0,.07)}
+.box-title{font-size:14px;font-weight:700;color:#1565C0;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.flow-steps{display:flex;align-items:center;gap:0;overflow-x:auto;padding-bottom:4px;flex-wrap:wrap;row-gap:8px}
+.step{display:flex;align-items:center}
+.step-box{background:#E3F2FD;border:2px solid #1565C0;border-radius:18px;padding:6px 14px;font-size:11.5px;font-weight:600;color:#1565C0;white-space:nowrap}
+.step-box.done{background:#E8F5E9;border-color:#2E7D32;color:#1B5E20}
+.step-box.current{background:#FFF3E0;border-color:#FF8F00;color:#E65100;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,143,0,.3)}50%{box-shadow:0 0 0 6px rgba(255,143,0,0)}}
+.step-arr{color:#90CAF9;font-size:16px;margin:0 4px}
+
+/* TABLE */
+.table-box{background:#fff;border-radius:10px;padding:16px 20px;box-shadow:0 1px 6px rgba(0,0,0,.07);margin-bottom:20px}
+table{width:100%;border-collapse:collapse}
+th{background:#F5F7FF;color:#555;font-weight:600;padding:9px 10px;text-align:left;font-size:12px;border-bottom:2px solid #e8eaf0}
+td{padding:9px 10px;border-bottom:1px solid #F0F0F0;font-size:12.5px;vertical-align:middle}
+tr:hover td{background:#FAFBFF}
+
+/* BADGE */
+.badge{display:inline-block;padding:3px 9px;border-radius:18px;font-size:11px;font-weight:600;white-space:nowrap}
+.b-gray{background:#EEEEEE;color:#616161}
+.b-blue{background:#E3F2FD;color:#1565C0}
+.b-orange{background:#FFF3E0;color:#E65100}
+.b-yellow{background:#FFF8E1;color:#F57F17}
+.b-teal{background:#E0F2F1;color:#00695C}
+.b-purple{background:#F3E5F5;color:#6A1B9A}
+.b-green{background:#E8F5E9;color:#1B5E20}
+.b-red{background:#FFEBEE;color:#C62828}
+.b-cyan{background:#E0F7FA;color:#00838F}
+.b-indigo{background:#E8EAF6;color:#283593}
+
+/* FORM */
+.form-section{background:#fff;border-radius:10px;padding:20px;box-shadow:0 1px 6px rgba(0,0,0,.07);margin-bottom:18px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.form-group{display:flex;flex-direction:column;gap:4px}
+.form-group.full{grid-column:1/-1}
+label{font-size:12px;font-weight:600;color:#444}
+input,select,textarea{border:1.5px solid #DDE2EC;border-radius:7px;padding:8px 10px;font-family:'Sarabun',sans-serif;font-size:13px;color:#222;outline:none;transition:.2s;background:#fff}
+input:focus,select:focus,textarea:focus{border-color:#1565C0;box-shadow:0 0 0 3px rgba(21,101,192,.1)}
+textarea{resize:vertical;min-height:70px}
+.radio-group{display:flex;gap:14px;flex-wrap:wrap;padding-top:3px}
+.radio-group label{display:flex;align-items:center;gap:5px;font-weight:400;cursor:pointer;font-size:13px}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:8px 18px;border-radius:7px;border:none;cursor:pointer;font-family:'Sarabun',sans-serif;font-size:13px;font-weight:600;transition:.2s}
+.btn-primary{background:#1565C0;color:#fff}.btn-primary:hover{background:#1253A3}
+.btn-accent{background:#FF8F00;color:#fff}.btn-accent:hover{background:#E67E00}
+.btn-outline{background:#fff;color:#1565C0;border:1.5px solid #1565C0}.btn-outline:hover{background:#E3F2FD}
+.btn-danger{background:#D32F2F;color:#fff}.btn-danger:hover{background:#B71C1C}
+.btn-teal{background:#00897B;color:#fff}.btn-teal:hover{background:#00695C}
+.btn-purple{background:#6A1B9A;color:#fff}.btn-purple:hover{background:#4A148C}
+.btn-row{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+
+/* JOB HEADER */
+.job-header{background:linear-gradient(135deg,#1565C0,#1976D2);color:#fff;border-radius:10px;padding:16px 20px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center}
+.job-header h2{font-size:16px;font-weight:700}
+.job-header p{font-size:12px;opacity:.85;margin-top:2px}
+
+/* TABS */
+.tabs{display:flex;border-bottom:2px solid #E0E0E0;margin-bottom:18px;gap:2px;flex-wrap:wrap}
+.tab{padding:8px 16px;cursor:pointer;font-size:12.5px;font-weight:500;border-radius:7px 7px 0 0;transition:.2s;color:#666}
+.tab:hover{background:#F5F7FF}
+.tab.active{background:#fff;color:#1565C0;font-weight:700;border:2px solid #E0E0E0;border-bottom:2px solid #fff;margin-bottom:-2px}
+.tab-content{display:none}.tab-content.active{display:block}
+
+/* COST */
+.cost-table{width:100%}
+.cost-table td{padding:8px 12px;border-bottom:1px solid #F0F0F0;font-size:13px}
+.cost-table tr:last-child td{border-bottom:none}
+.cost-total{background:#F5F7FF;font-weight:700}
+.cost-sale{background:#E8F5E9;font-weight:700;color:#1B5E20}
+.gp-row{background:#1565C0;color:#fff;font-weight:700;font-size:14px}
+.gp-row td{padding:10px 12px}
+
+/* SWIMLANE */
+.swimlane{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;margin-bottom:20px}
+.swim-header{background:#1565C0;color:#fff;padding:10px 8px;text-align:center;font-size:11px;font-weight:700;border-radius:6px 6px 0 0}
+.swim-cell{background:#fff;border:1px solid #E8EAF0;padding:8px;min-height:60px;font-size:11px;line-height:1.5}
+.swim-cell .task{background:#E3F2FD;border-radius:4px;padding:4px 6px;margin-bottom:4px;font-size:10.5px;color:#1565C0;font-weight:500}
+.swim-cell .task.active{background:#FFF3E0;color:#E65100;border:1px solid #FFB74D}
+
+/* MISC */
+.info-tag{display:inline-flex;align-items:center;gap:4px;background:#F5F7FF;border:1px solid #E0E7FF;border-radius:5px;padding:3px 8px;font-size:11px;color:#1565C0;font-weight:500}
+.divider{height:1px;background:#E8EAF0;margin:16px 0}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.section-label{font-size:12px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.5px;margin:16px 0 10px;display:flex;align-items:center;gap:6px}
+.section-label::after{content:'';flex:1;height:1px;background:#E8EAF0}
+.approver-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.approver-card{border:1.5px dashed #BDBDBD;border-radius:8px;padding:14px;text-align:center}
+.approver-card.approved{border-color:#2E7D32;border-style:solid;background:#E8F5E9}
+.approver-card .role{font-size:11px;color:#888;margin-bottom:4px}
+.approver-card .name{font-size:13px;font-weight:600;color:#333}
+.approver-card .sign{margin-top:6px;height:28px;border-bottom:1px solid #ccc;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px;font-size:11px;color:#bbb}
+.photo-upload{border:2px dashed #BDBDBD;border-radius:8px;padding:20px;text-align:center;color:#999;font-size:12px;cursor:pointer;transition:.2s}
+.photo-upload:hover{border-color:#1565C0;color:#1565C0}
+.stat-mini{text-align:center}
+.stat-mini .num{font-size:24px;font-weight:700;line-height:1}
+.stat-mini .lbl{font-size:11px;color:#888;margin-top:2px}
+.highlight-box{background:#FFF8E1;border:1px solid #FFE082;border-radius:8px;padding:12px 16px;font-size:12.5px;color:#F57F17;margin-bottom:16px}
+</style>
+</head>
+<body>
+
+<div id="sidebar">
+  <div class="sb-logo">
+    <h1>FlowJob</h1>
+    <span>ระบบจัดการงานบริการ V2</span>
+  </div>
+
+  <div class="sb-section">
+    <div class="sb-section-title">หลัก</div>
+    <div class="nav-item active" onclick="go('s1',this)"><span class="icon">📊</span>แดชบอร์ด</div>
+    <div class="nav-item" onclick="go('s2',this)"><span class="icon">📥</span>รับงาน</div>
+  </div>
+
+  <div class="sb-section">
+    <div class="sb-section-title">ดำเนินงาน</div>
+    <div class="nav-item" onclick="go('s3',this)"><span class="icon">📌</span>มอบหมายงาน</div>
+    <div class="nav-item" onclick="go('s4',this)"><span class="icon">🔧</span>บันทึกการทำงาน</div>
+    <div class="nav-item" onclick="go('s5',this)"><span class="icon">🔍</span>ตรวจสอบงาน</div>
+  </div>
+
+  <div class="sb-section">
+    <div class="sb-section-title">อะไหล่ / สินค้า</div>
+    <div class="nav-item" onclick="go('s6',this)"><span class="icon">📦</span>เบิก-ส่ง-คืน สินค้า</div>
+    <div class="nav-item" onclick="go('s7',this)"><span class="icon">🚚</span>จัดส่ง / แมส</div>
+  </div>
+
+  <div class="sb-section">
+    <div class="sb-section-title">การเงิน</div>
+    <div class="nav-item" onclick="go('s8',this)"><span class="icon">📄</span>เสนอราคา</div>
+    <div class="nav-item" onclick="go('s9',this)"><span class="icon">💰</span>ปิดต้นทุน</div>
+    <div class="nav-item" onclick="go('s10',this)"><span class="icon">🧾</span>บัญชี</div>
+  </div>
+
+  <div class="sb-section">
+    <div class="sb-section-title">ภาพรวม</div>
+    <div class="nav-item" onclick="go('s11',this)"><span class="icon">🏊</span>Swim Lane</div>
+  </div>
+
+  <div class="sb-footer">v2.0.0 · FlowJob System</div>
+</div>
+
+<div id="main">
+  <div class="topbar">
+    <div class="topbar-title" id="topTitle">แดชบอร์ด</div>
+    <div class="topbar-right">
+      <span style="font-size:12px;color:#888">31 มี.ค. 2568</span>
+      <div class="badge-notif">5</div>
+      <div class="user-avatar">สม</div>
+      <span style="font-size:13px;font-weight:600">สมชาย ใจดี</span>
+    </div>
+  </div>
+  <div class="content">
+
+<!-- ========== S1: DASHBOARD ========== -->
+<div class="screen active" id="s1">
+  <div class="cards-row">
+    <div class="card" style="border-left-color:#9E9E9E"><span class="card-icon">⏳</span><div class="card-num" style="color:#757575">8</div><div class="card-label">รอมอบหมาย</div></div>
+    <div class="card" style="border-left-color:#FF8F00"><span class="card-icon">👷</span><div class="card-num" style="color:#FF8F00">3</div><div class="card-label">รอช่างเข้างาน</div></div>
+    <div class="card" style="border-left-color:#1565C0"><span class="card-icon">⚙️</span><div class="card-num" style="color:#1565C0">12</div><div class="card-label">กำลังดำเนินการ</div></div>
+    <div class="card" style="border-left-color:#6A1B9A"><span class="card-icon">⏸</span><div class="card-num" style="color:#6A1B9A">4</div><div class="card-label">พักงาน/รออะไหล่</div></div>
+    <div class="card" style="border-left-color:#F57F17"><span class="card-icon">🔍</span><div class="card-num" style="color:#F57F17">6</div><div class="card-label">รอตรวจสอบ</div></div>
+    <div class="card" style="border-left-color:#00897B"><span class="card-icon">✅</span><div class="card-num" style="color:#00897B">18</div><div class="card-label">เสร็จสมบูรณ์</div></div>
+    <div class="card" style="border-left-color:#283593"><span class="card-icon">📄</span><div class="card-num" style="color:#283593">5</div><div class="card-label">เสนอราคาแล้ว</div></div>
+    <div class="card" style="border-left-color:#2E7D32"><span class="card-icon">🔒</span><div class="card-num" style="color:#2E7D32">42</div><div class="card-label">ปิด JOB</div></div>
+  </div>
+
+  <div class="flow-box">
+    <div class="box-title">สถานะการไหลของงาน (Job Flow) — ครบวงจร</div>
+    <div class="flow-steps">
+      <div class="step"><div class="step-box">📥 รับงาน<br><small>Call Center</small></div><div class="step-arr">→</div></div>
+      <div class="step"><div class="step-box">📌 มอบหมาย<br><small>Call Center</small></div><div class="step-arr">→</div></div>
+      <div class="step"><div class="step-box">📍 เช็คอิน<br><small>ช่างชาญเทค</small></div><div class="step-arr">→</div></div>
+      <div class="step"><div class="step-box current">⚙️ ดำเนินงาน<br><small>ช่าง/ผู้รับเหมา</small></div><div class="step-arr">→</div></div>
+      <div class="step"><div class="step-box">🔍 ตรวจสอบ<br><small>Call Center (App.1)</small></div><div class="step-arr">→</div></div>
+      <div class="step"><div class="step-box">✅ เสร็จ/พักงาน<br><small>แอดมิน (App.2)</small></div><div class="step-arr">→</div></div>
+      <div class="step"><div class="step-box">📄 เสนอราคา<br><small>แอดมิน</small></div><div class="step-arr">→</div></div>
+      <div class="step"><div class="step-box">💰 ปิดต้นทุน<br><small>แอดมิน</small></div><div class="step-arr">→</div></div>
+      <div class="step"><div class="step-box done">🔒 ปิด JOB<br><small>Approver 3</small></div></div>
+    </div>
+  </div>
+
+  <!-- Parallel flows -->
+  <div class="two-col">
+    <div class="flow-box" style="margin:0">
+      <div class="box-title">📦 Flow อะไหล่ (ขนานกับงานหลัก)</div>
+      <div class="flow-steps">
+        <div class="step"><div class="step-box" style="font-size:10.5px">ตั้งเบิก<br><small>Call Center</small></div><div class="step-arr">→</div></div>
+        <div class="step"><div class="step-box" style="font-size:10.5px">แอดมินช่าง<br><small>จ่ายงาน</small></div><div class="step-arr">→</div></div>
+        <div class="step"><div class="step-box" style="font-size:10.5px">สต็อค<br><small>จ่ายของ/PR</small></div><div class="step-arr">→</div></div>
+        <div class="step"><div class="step-box" style="font-size:10.5px">จัดซื้อ<br><small>PO</small></div><div class="step-arr">→</div></div>
+        <div class="step"><div class="step-box" style="font-size:10.5px">จัดส่ง/แมส<br><small>ส่งของ</small></div></div>
+      </div>
+    </div>
+    <div class="flow-box" style="margin:0">
+      <div class="box-title">🧾 Flow บัญชี</div>
+      <div class="flow-steps">
+        <div class="step"><div class="step-box" style="font-size:10.5px">ตรวจปิด JOB<br><small>บัญชี</small></div><div class="step-arr">→</div></div>
+        <div class="step"><div class="step-box" style="font-size:10.5px">ตรวจบิล<br><small>จัดซื้อส่ง</small></div><div class="step-arr">→</div></div>
+        <div class="step"><div class="step-box" style="font-size:10.5px">เปิดบิล/วางบิล<br><small>ตาม PO</small></div><div class="step-arr">→</div></div>
+        <div class="step"><div class="step-box" style="font-size:10.5px">รับชำระ<br><small>ออกใบเสร็จ</small></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-box" style="margin-top:20px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div class="box-title" style="margin:0">รายการงานล่าสุด</div>
+      <button class="btn btn-primary" style="font-size:12px;padding:6px 14px" onclick="go('s2',document.querySelectorAll('.nav-item')[1])">+ รับงานใหม่</button>
+    </div>
+    <table>
+      <thead><tr><th>เลข JOB</th><th>ลูกค้า</th><th>ประเภท</th><th>สัญญา</th><th>ทีมช่าง</th><th>วันที่เข้า</th><th>สถานะ</th></tr></thead>
+      <tbody>
+        <tr><td><b>JOB-2568-0088</b></td><td>ซีพี แอ็กซ์ตร้า (มหาชน)</td><td><span class="badge b-blue">CM</span></td><td><span class="info-tag">ในคอนแทรค</span></td><td>—</td><td>—</td><td><span class="badge b-gray">รอมอบหมาย</span></td></tr>
+        <tr><td><b>JOB-2568-0087</b></td><td>ซีพี แอ็กซ์ตร้า (มหาชน)</td><td><span class="badge b-blue">CM</span></td><td><span class="info-tag">ในคอนแทรค</span></td><td>ชาญเทค ทีม A</td><td>31 มี.ค. 68</td><td><span class="badge b-orange">กำลังดำเนินการ</span></td></tr>
+        <tr><td><b>JOB-2568-0086</b></td><td>บริษัท เอบีซี จำกัด</td><td><span class="badge b-teal">PM</span></td><td><span class="info-tag">นอกคอนแทรค</span></td><td>ผู้รับเหมา ทีม B</td><td>30 มี.ค. 68</td><td><span class="badge b-yellow">รอตรวจสอบ</span></td></tr>
+        <tr><td><b>JOB-2568-0085</b></td><td>บริษัท XYZ จำกัด</td><td><span class="badge b-purple">อะไหล่</span></td><td>—</td><td>ชาญเทค ทีม C</td><td>29 มี.ค. 68</td><td><span class="badge b-green">เสร็จสมบูรณ์</span></td></tr>
+        <tr><td><b>JOB-2568-0084</b></td><td>ซีพี แอ็กซ์ตร้า (มหาชน)</td><td><span class="badge b-blue">CM</span></td><td><span class="info-tag">ในคอนแทรค</span></td><td>ชาญเทค ทีม A</td><td>28 มี.ค. 68</td><td><span class="badge b-indigo">เสนอราคาแล้ว</span></td></tr>
+        <tr><td><b>JOB-2568-0083</b></td><td>บริษัท เอบีซี จำกัด</td><td><span class="badge b-blue">CM</span></td><td><span class="info-tag">นอกคอนแทรค</span></td><td>ผู้รับเหมา ทีม D</td><td>27 มี.ค. 68</td><td><span class="badge b-cyan">ปิด JOB</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ========== S2: รับงาน ========== -->
+<div class="screen" id="s2">
+  <div class="form-section">
+    <div class="box-title">📥 ฟอร์มรับงานใหม่ (Call Center)</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>เลข JOB (รันออโต้)</label>
+        <input type="text" value="JOB-2568-0088" readonly style="background:#F5F7FF;color:#1565C0;font-weight:700">
+      </div>
+      <div class="form-group">
+        <label>วันที่รับงาน</label>
+        <input type="datetime-local" value="2025-03-31T09:00">
+      </div>
+      <div class="form-group">
+        <label>ลูกค้า</label>
+        <select>
+          <option>-- เลือกลูกค้า --</option>
+          <option selected>ซีพี แอ็กซ์ตร้า จำกัด (มหาชน)</option>
+          <option>บริษัท เอบีซี จำกัด</option>
+          <option>บริษัท XYZ จำกัด</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>สาขา</label>
+        <select>
+          <option>-- เลือกสาขา --</option>
+          <option selected>สาขาลาดพร้าว</option>
+          <option>สาขาบางนา</option>
+        </select>
+      </div>
+      <div class="form-group full">
+        <label>ที่อยู่สาขา</label>
+        <input type="text" value="123/45 ถ.ลาดพร้าว แขวงจอมพล เขตจตุจักร กรุงเทพฯ 10900" readonly style="background:#F9F9F9">
+      </div>
+      <div class="form-group full">
+        <label>ประเภทงาน</label>
+        <div class="radio-group">
+          <label><input type="radio" name="jtype" checked> CM (งานซ่อม)</label>
+          <label><input type="radio" name="jtype"> PM (งานล้าง)</label>
+          <label><input type="radio" name="jtype"> ขายอะไหล่</label>
+          <label><input type="radio" name="jtype"> อื่นๆ</label>
+        </div>
+      </div>
+      <div class="form-group" id="pm-round" style="display:none">
+        <label>รอบที่ (เฉพาะงาน PM)</label>
+        <input type="number" min="1" placeholder="ระบุรอบ">
+      </div>
+
+      <div class="section-label full">ข้อมูลคำสั่งงาน</div>
+      <div class="form-group">
+        <label>สถานะเลขคำสั่งงานลูกค้า</label>
+        <select onchange="togglePO(this)">
+          <option>ไม่มีเลขคำสั่งงาน</option>
+          <option>รอเลขคำสั่งงาน</option>
+          <option selected>มีเลขคำสั่งงาน</option>
+        </select>
+      </div>
+      <div class="form-group" id="poField">
+        <label>เลขอ้างอิงลูกค้า (PO/WO)</label>
+        <input type="text" value="PO-2568-CP-00145">
+      </div>
+      <div class="form-group">
+        <label>สัญญา</label>
+        <select>
+          <option selected>งานในคอนแทรค</option>
+          <option>งานนอกคอนแทรค</option>
+        </select>
+      </div>
+      <div class="form-group full">
+        <label>รายละเอียดงาน / การแจ้งปัญหา</label>
+        <textarea placeholder="ระบุรายละเอียดงาน อาการเสีย หรือสิ่งที่ต้องดำเนินการ...">เครื่องปรับอากาศชั้น 2 ไม่ทำความเย็น มีเสียงดังผิดปกติ</textarea>
+      </div>
+      <div class="form-group">
+        <label>ผู้รับงาน</label>
+        <input type="text" value="สมชาย ใจดี" readonly style="background:#F5F5F5">
+      </div>
+      <div class="form-group">
+        <label>วันที่และเวลาบันทึก (อัตโนมัติ)</label>
+        <input type="text" value="31/03/2568 09:15:30" readonly style="background:#F5F5F5">
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary">💾 บันทึกรับงาน</button>
+      <button class="btn btn-outline">🖨️ พิมพ์ใบรับงาน</button>
+      <button class="btn" style="background:#F5F5F5;color:#666">ยกเลิก</button>
+    </div>
+    <div style="margin-top:12px;font-size:12px;color:#888">สถานะหลังบันทึก: <span class="badge b-gray">รอมอบหมาย</span></div>
+  </div>
+</div>
+
+<!-- ========== S3: มอบหมายงาน ========== -->
+<div class="screen" id="s3">
+  <div class="table-box">
+    <div class="box-title">📌 งานที่รอมอบหมาย (8 รายการ)</div>
+    <table>
+      <thead><tr><th width="30"></th><th>เลข JOB</th><th>ลูกค้า</th><th>ประเภท</th><th>รายละเอียด</th><th>วันที่รับ</th></tr></thead>
+      <tbody>
+        <tr class="select-row selected" onclick="selJob(this)"><td><span class="sel-dot on"></span></td><td><b>JOB-2568-0088</b></td><td>ซีพี แอ็กซ์ตร้า</td><td>CM</td><td>เครื่องปรับอากาศไม่ทำความเย็น</td><td>31 มี.ค. 68</td></tr>
+        <tr class="select-row" onclick="selJob(this)"><td><span class="sel-dot"></span></td><td><b>JOB-2568-0084</b></td><td>เอบีซี จำกัด</td><td>PM</td><td>ตรวจเช็คระบบไฟฟ้า</td><td>30 มี.ค. 68</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="highlight-box">
+    กรณีงาน CM, PM → มอบหมายให้ช่าง | กรณีงานขายอะไหล่ → ตั้งเบิกอะไหล่โดยตรง
+  </div>
+
+  <div class="form-section">
+    <div class="box-title">กำหนดการมอบหมาย — JOB-2568-0088 <span style="font-size:11px;color:#888;font-weight:400">(เพิ่มได้หลายรายการ/หลายวัน)</span></div>
+
+    <!-- Entry 1 -->
+    <div style="background:#FAFBFF;border:1px solid #E8EAF0;border-radius:8px;padding:16px;margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <span class="info-tag">วันที่ 1</span>
+        <span style="font-size:11px;color:#888">เลขงานประจำวัน: <b style="color:#1565C0">D-2568-03-0045</b> (รันออโต้ต่อเดือน)</span>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>วันที่เข้างาน</label>
+          <input type="date" value="2025-04-01">
+        </div>
+        <div class="form-group">
+          <label>ประเภทงาน</label>
+          <select>
+            <option selected>งานปกติ</option>
+            <option>งาน Recall</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>ทีมช่าง</label>
+          <select onchange="toggleTeam(this)">
+            <option selected>ชาญเทค</option>
+            <option>ผู้รับเหมา</option>
+          </select>
+        </div>
+        <div class="form-group" id="subcontractor" style="display:none">
+          <label>ชื่อทีมผู้รับเหมา</label>
+          <select><option>ทีม B - นายสมาน</option><option>ทีม D - นายประเสริฐ</option></select>
+        </div>
+      </div>
+
+      <!-- ชาญเทค Team Details -->
+      <div class="section-label">รายชื่อทีมชาญเทค</div>
+      <table style="margin-bottom:10px">
+        <thead><tr><th>รายชื่อ</th><th>ตำแหน่ง</th><th>ทะเบียนรถที่ใช้งาน</th></tr></thead>
+        <tbody>
+          <tr><td><select><option selected>สมชาย ใจดี</option><option>วิชาญ เก่งงาน</option></select></td><td>หัวหน้าทีม</td><td><select><option selected>กข-5678 กรุงเทพฯ</option><option>กค-1234 กรุงเทพฯ</option></select></td></tr>
+          <tr><td><select><option selected>สมศักดิ์ มั่นคง</option></select></td><td>ลูกทีม</td><td>—</td></tr>
+        </tbody>
+      </table>
+
+      <div class="form-group">
+        <label>ผู้รับเหมา — ชื่อทีมผู้รับเหมา (เมื่อเลือกผู้รับเหมา)</label>
+        <input type="text" placeholder="ข้ามถ้าเป็นชาญเทค" disabled style="background:#F5F5F5">
+      </div>
+    </div>
+
+    <button class="btn btn-outline" style="font-size:12px;margin-bottom:14px">+ เพิ่มวันเข้างาน</button>
+
+    <div class="btn-row">
+      <button class="btn btn-accent">📌 ยืนยันมอบหมายงาน</button>
+      <button class="btn btn-outline">📱 แจ้งเตือนช่าง</button>
+    </div>
+    <div style="margin-top:10px;font-size:12px;color:#888">สถานะหลังบันทึก: <span class="badge b-orange">รอช่างเข้าดำเนินการ</span></div>
+  </div>
+</div>
+
+<!-- ========== S4: บันทึกการทำงาน (ช่าง) ========== -->
+<div class="screen" id="s4">
+  <div class="job-header">
+    <div>
+      <h2>JOB-2568-0087 — ซีพี แอ็กซ์ตร้า จำกัด (มหาชน)</h2>
+      <p>CM | สาขาลาดพร้าว | เลขงานประจำวัน: D-2568-03-0044 | ช่าง: สมชาย ใจดี</p>
+    </div>
+    <span class="badge b-orange" style="font-size:13px;padding:6px 14px">กำลังดำเนินการ</span>
+  </div>
+
+  <div class="form-section">
+    <div class="tabs">
+      <div class="tab active" onclick="showTab('t1',this)">📍 เช็คอิน / เลขไมค์</div>
+      <div class="tab" onclick="showTab('t2',this)">📝 ตรวจเช็คงาน</div>
+      <div class="tab" onclick="showTab('t3',this)">⏸ พักงาน</div>
+      <div class="tab" onclick="showTab('t4',this)">✅ ปิดงาน</div>
+    </div>
+
+    <!-- Tab 1: เช็คอิน -->
+    <div class="tab-content active" id="t1">
+      <div class="highlight-box">เฉพาะช่างชาญเทค — เช็คอินสถานที่พร้อมถ่ายรูปเลขไมค์รถ</div>
+      <div class="form-grid">
+        <div class="form-group"><label>เลข JOB งาน</label><input type="text" value="JOB-2568-0087" readonly style="background:#F5F5F5"></div>
+        <div class="form-group"><label>เลขงานประจำวัน</label><input type="text" value="D-2568-03-0044" readonly style="background:#F5F5F5"></div>
+        <div class="form-group">
+          <label>เลขไมค์ถึงที่ทำงาน</label>
+          <input type="number" value="544" placeholder="เลขไมค์ปัจจุบัน">
+          <small style="color:#888;font-size:10.5px">* สามารถใช้ AI ตรวจสอบจากรูปถ่ายได้</small>
+        </div>
+        <div class="form-group">
+          <label>วันที่และเวลาถึงที่ทำงาน</label>
+          <input type="datetime-local" value="2025-03-31T08:55">
+        </div>
+        <div class="form-group">
+          <label>รูปถ่ายเลขไมค์รถ</label>
+          <div class="photo-upload">📷 แตะเพื่อถ่ายรูปเลขไมค์</div>
+        </div>
+        <div class="form-group">
+          <label>ผู้บันทึกรายการ</label>
+          <input type="text" value="สมชาย ใจดี" readonly style="background:#F5F5F5">
+        </div>
+      </div>
+      <div class="btn-row"><button class="btn btn-teal">📍 บันทึกเช็คอิน</button></div>
+      <div style="margin-top:10px;font-size:12px;color:#888">สถานะหลังบันทึก: <span class="badge b-blue">กำลังดำเนินการ</span></div>
+    </div>
+
+    <!-- Tab 2: ตรวจเช็คงาน -->
+    <div class="tab-content" id="t2">
+      <div class="form-grid">
+        <div class="form-group"><label>เลข JOB งาน</label><input type="text" value="JOB-2568-0087" readonly style="background:#F5F5F5"></div>
+        <div class="form-group"><label>เลขงานประจำวัน</label><input type="text" value="D-2568-03-0044" readonly style="background:#F5F5F5"></div>
+        <div class="form-group full">
+          <label>รายละเอียดการตรวจเช็คงาน</label>
+          <textarea placeholder="ระบุสิ่งที่ตรวจพบ อาการ สาเหตุ...">น้ำยาแอร์รั่ว คอมเพรสเซอร์ทำงานผิดปกติ แผ่นกรองฝุ่นอุดตัน</textarea>
+        </div>
+        <div class="form-group full">
+          <label>รูปภาพประกอบการทำงาน</label>
+          <div class="photo-upload">📷 แตะเพื่อเพิ่มรูปภาพ (เลือกได้หลายรูป)</div>
+        </div>
+        <div class="form-group"><label>ผู้บันทึกรายการ</label><input type="text" value="สมชาย ใจดี" readonly style="background:#F5F5F5"></div>
+        <div class="form-group"><label>วันที่และเวลาบันทึก</label><input type="text" value="31/03/2568 10:30:00" readonly style="background:#F5F5F5"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary">💾 บันทึกผลตรวจเช็ค</button>
+      </div>
+    </div>
+
+    <!-- Tab 3: พักงาน -->
+    <div class="tab-content" id="t3">
+      <div class="highlight-box">พักงาน — กรณีรออะไหล่ หรือต้องทำเรื่องเบิกอะไหล่</div>
+      <div class="form-grid">
+        <div class="form-group"><label>เลข JOB งาน</label><input type="text" value="JOB-2568-0087" readonly style="background:#F5F5F5"></div>
+        <div class="form-group"><label>เลขงานประจำวัน</label><input type="text" value="D-2568-03-0044" readonly style="background:#F5F5F5"></div>
+        <div class="form-group full">
+          <label>สาเหตุการพักงาน</label>
+          <textarea placeholder="ระบุสาเหตุที่ต้องพักงาน...">รออะไหล่คอมเพรสเซอร์ รุ่น XYZ-500 ไม่มีของในสต็อค</textarea>
+        </div>
+        <div class="form-group full">
+          <label>รูปภาพประกอบการทำงาน</label>
+          <div class="photo-upload">📷 แตะเพื่อเพิ่มรูปภาพ</div>
+        </div>
+        <div class="form-group full">
+          <label>ใบรายงานการปฎิบัติงาน (ใบเซอร์วิส)</label>
+          <div class="photo-upload">📄 แตะเพื่ออัพโหลดใบเซอร์วิส</div>
+        </div>
+        <div class="form-group"><label>ผู้บันทึกรายการ</label><input type="text" value="สมชาย ใจดี" readonly style="background:#F5F5F5"></div>
+        <div class="form-group"><label>วันที่และเวลาบันทึก</label><input type="text" value="31/03/2568 11:00:00" readonly style="background:#F5F5F5"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-accent">⏸ บันทึกพักงาน</button>
+      </div>
+      <div style="margin-top:10px;font-size:12px;color:#888">สถานะหลังบันทึก: <span class="badge b-yellow">รอตรวจสอบงาน</span></div>
+    </div>
+
+    <!-- Tab 4: ปิดงาน -->
+    <div class="tab-content" id="t4">
+      <div class="form-grid">
+        <div class="form-group"><label>เลข JOB งาน</label><input type="text" value="JOB-2568-0087" readonly style="background:#F5F5F5"></div>
+        <div class="form-group"><label>เลขงานประจำวัน</label><input type="text" value="D-2568-03-0044" readonly style="background:#F5F5F5"></div>
+        <div class="form-group full">
+          <label>การแก้ไขงาน / ปัญหา</label>
+          <textarea placeholder="ระบุงานที่ทำ วิธีแก้ไข...">เติมน้ำยาแอร์ R32 1 กก., ล้างแผ่นกรอง, ตรวจระบบไฟฟ้า</textarea>
+        </div>
+        <div class="form-group full">
+          <label>รายการอะไหล่ที่ใช้งาน</label>
+          <textarea placeholder="ระบุอะไหล่ที่ใช้...">น้ำยาแอร์ R32 จำนวน 1 กก., น้ำยาทำความสะอาด 1 ขวด</textarea>
+        </div>
+        <div class="form-group full">
+          <label>รูปภาพประกอบการทำงาน</label>
+          <div class="photo-upload">📷 แตะเพื่อเพิ่มรูปภาพ</div>
+        </div>
+        <div class="form-group full">
+          <label>ใบรายงานการปฎิบัติงาน (ใบเซอร์วิส)</label>
+          <div class="photo-upload">📄 แตะเพื่ออัพโหลดใบเซอร์วิส</div>
+        </div>
+        <div class="form-group"><label>ผู้บันทึกรายการ</label><input type="text" value="สมชาย ใจดี" readonly style="background:#F5F5F5"></div>
+        <div class="form-group"><label>วันที่และเวลาบันทึก</label><input type="text" value="31/03/2568 12:30:00" readonly style="background:#F5F5F5"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-teal">✅ บันทึกปิดงาน</button>
+      </div>
+      <div style="margin-top:10px;font-size:12px;color:#888">สถานะหลังบันทึก: <span class="badge b-yellow">รอตรวจสอบงาน</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== S5: ตรวจสอบงาน (Call Center = Approver 1) ========== -->
+<div class="screen" id="s5">
+  <div class="job-header" style="background:linear-gradient(135deg,#F57F17,#FF8F00)">
+    <div>
+      <h2>ตรวจสอบงาน — JOB-2568-0086</h2>
+      <p>เลขงานประจำวัน: D-2568-03-0043 | ช่าง: สมศักดิ์ มั่นคง | สถานะช่าง: พักงาน</p>
+    </div>
+    <span class="badge b-yellow" style="font-size:13px;padding:6px 14px">รอตรวจสอบ</span>
+  </div>
+
+  <!-- ข้อมูลที่ช่างบันทึก -->
+  <div class="form-section">
+    <div class="box-title">📋 ข้อมูลที่ช่างบันทึกมา</div>
+    <div class="form-grid">
+      <div class="form-group"><label>สาเหตุพักงาน</label><input type="text" value="รออะไหล่คอมเพรสเซอร์" readonly style="background:#FFF8E1"></div>
+      <div class="form-group"><label>ผลการตรวจเช็ค</label><input type="text" value="คอมเพรสเซอร์ชำรุด ต้องเปลี่ยนใหม่" readonly style="background:#FFF8E1"></div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <div class="box-title">🔍 คอลเซ็นเตอร์ตรวจสอบ (Approver 1)</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>เลข JOB งาน</label>
+        <input type="text" value="JOB-2568-0086" readonly style="background:#F5F5F5">
+      </div>
+      <div class="form-group">
+        <label>เลขงานประจำวัน (รันออโต้ต่อเดือน)</label>
+        <input type="text" value="D-2568-03-0043" readonly style="background:#F5F5F5">
+      </div>
+      <div class="form-group">
+        <label>ระดับความสำคัญ</label>
+        <select>
+          <option>งานปกติ</option>
+          <option selected>งานด่วน</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>ประเภทรายการ</label>
+        <select id="approveType" onchange="toggleApproveType()">
+          <option>ไม่ต้องเสนอราคาขออนุมัติ</option>
+          <option>รออนุมัติไม่ต้องเสนอราคา</option>
+          <option selected>ส่งเรื่องเสนอราคาขออนุมัติ</option>
+        </select>
+      </div>
+
+      <div class="form-group full" id="approveSubStatus">
+        <label>สถานะย่อย</label>
+        <div class="radio-group">
+          <label><input type="radio" name="subst" checked> รอเสนอราคาขออนุมัติ</label>
+          <label><input type="radio" name="subst"> รออนุมัติเปลี่ยนอะไหล่</label>
+          <label><input type="radio" name="subst"> อนุมัติการเปลี่ยนอะไหล่</label>
+        </div>
+      </div>
+
+      <div class="form-group full" id="partReqSection">
+        <label>เมื่ออนุมัติแล้ว</label>
+        <div class="radio-group">
+          <label><input type="radio" name="partAction" checked> เบิกอะไหล่ (ตั้งเบิกเลขงานนี้)</label>
+          <label><input type="radio" name="partAction"> ไม่เบิกอะไหล่ (ลูกค้าเปิดเลขงานใหม่)</label>
+        </div>
+      </div>
+
+      <div class="section-label full">รายละเอียดการตั้งเบิกอะไหล่</div>
+      <div class="form-group full">
+        <label>รายละเอียดอะไหล่ที่ต้องการ</label>
+        <textarea>คอมเพรสเซอร์ รุ่น XYZ-500 จำนวน 1 ตัว</textarea>
+      </div>
+      <div class="form-group full">
+        <label>รูปภาพประกอบการตั้งเบิก (ขึ้นตามที่ช่างบันทึก)</label>
+        <div class="photo-upload">📷 รูปภาพจากช่าง (แสดงอัตโนมัติ)</div>
+      </div>
+
+      <div class="form-group">
+        <label>ผลการตรวจสอบข้อมูล</label>
+        <select>
+          <option selected>ถูกต้อง</option>
+          <option>ไม่ถูกต้อง — ส่งกลับแก้ไข</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>ผู้ตรวจสอบงาน Approver 1</label>
+        <input type="text" value="นภา รักงาน" readonly style="background:#F5F5F5">
+      </div>
+      <div class="form-group">
+        <label>วันที่และเวลาตรวจสอบ</label>
+        <input type="text" value="31/03/2568 13:00:00" readonly style="background:#F5F5F5">
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary">✅ อนุมัติและส่งต่อ</button>
+      <button class="btn btn-danger">✖ ส่งกลับแก้ไข</button>
+    </div>
+    <div style="margin-top:10px;font-size:12px;color:#888">
+      ถ้าช่างพักงาน + ต้องเบิกอะไหล่ → <span class="badge b-purple">อยู่ระหว่างรอจัดส่งอะไหล่</span><br>
+      ถ้าช่างพักงาน + ไม่ต้องเบิก → <span class="badge b-blue">รอดำเนินการ</span><br>
+      ถ้าช่างปิดงาน → <span class="badge b-green">งานเสร็จสมบูรณ์</span>
+    </div>
+  </div>
+</div>
+
+<!-- ========== S6: เบิก-ส่ง-คืน สินค้า ========== -->
+<div class="screen" id="s6">
+  <div class="job-header" style="background:linear-gradient(135deg,#00695C,#00897B)">
+    <div>
+      <h2>บันทึกรายการสินค้า / อะไหล่</h2>
+      <p>สต็อค + แอดมินช่าง | ส่วนจัดการเบิก-ส่ง-คืน สินค้า</p>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <div class="box-title">📦 บันทึกรายการสินค้า</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>เลข JOB งาน</label>
+        <select><option selected>JOB-2568-0087</option><option>JOB-2568-0086</option></select>
+      </div>
+      <div class="form-group">
+        <label>ประเภทรายการ</label>
+        <select>
+          <option selected>เบิกสินค้า</option>
+          <option>ส่งสินค้า</option>
+          <option>คืนสินค้า</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>ผู้เบิก / ส่ง / คืน สินค้า</label>
+        <input type="text" value="สมชาย ใจดี">
+      </div>
+      <div class="form-group">
+        <label>วันที่เอกสาร</label>
+        <input type="date" value="2025-03-31">
+      </div>
+      <div class="form-group">
+        <label>เลขที่เอกสาร</label>
+        <input type="text" value="WD-2568-0234">
+      </div>
+      <div class="form-group">
+        <label>รูปภาพเอกสาร</label>
+        <div class="photo-upload" style="padding:10px">📷 อัพโหลด</div>
+      </div>
+    </div>
+
+    <div class="section-label">รายการสินค้า</div>
+    <table>
+      <thead><tr><th>รายการ</th><th>จำนวน</th><th>ราคา/หน่วย</th><th>รวม</th></tr></thead>
+      <tbody>
+        <tr><td>น้ำยาแอร์ R32 (1 กก.)</td><td>1</td><td>850</td><td style="font-weight:600">850</td></tr>
+        <tr><td>น้ำยาทำความสะอาดคอยล์</td><td>1</td><td>350</td><td style="font-weight:600">350</td></tr>
+        <tr style="background:#F5F7FF;font-weight:700"><td colspan="3" style="text-align:right">สรุปต้นทุนสินค้า</td><td style="color:#1565C0">1,200</td></tr>
+      </tbody>
+    </table>
+    <div style="margin-top:10px;padding:10px;background:#FFF8E1;border-radius:6px;font-size:12px">
+      <b>หมายเหตุ:</b> เบิกสินค้า = ราคาปกติ | คืนสินค้า = จำนวนติดลบ | ส่งสินค้า = ราคาเป็น 0
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-teal">💾 บันทึกรายการสินค้า</button>
+      <button class="btn btn-outline">+ เพิ่มรายการ</button>
+    </div>
+  </div>
+
+  <!-- สต็อค Process -->
+  <div class="form-section">
+    <div class="box-title">🏭 สต็อค — จ่ายของ / PR</div>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label>สถานะสต็อค</label>
+        <div class="radio-group">
+          <label><input type="radio" name="stockSt" checked> มีของ — จ่ายตามใบเบิก</label>
+          <label><input type="radio" name="stockSt"> ของไม่มี/ต่ำกว่า MIN — ต้องสั่งของ → เปิด PR</label>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>เลข PR (ถ้าเปิด)</label>
+        <input type="text" placeholder="PR-2568-xxxx">
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== S7: จัดส่ง / แมส ========== -->
+<div class="screen" id="s7">
+  <div class="job-header" style="background:linear-gradient(135deg,#E65100,#FF8F00)">
+    <div>
+      <h2>จัดส่ง / แมส</h2>
+      <p>วิ่งงานตามที่ได้รับมอบหมาย | อัพเดทสถานะจัดส่ง</p>
+    </div>
+  </div>
+
+  <div class="table-box">
+    <div class="box-title">🚚 รายการจัดส่งที่รอดำเนินการ</div>
+    <table>
+      <thead><tr><th>เลขเอกสาร</th><th>JOB อ้างอิง</th><th>ลูกค้า/สาขา</th><th>รายการ</th><th>ประเภท</th><th>สถานะ</th><th></th></tr></thead>
+      <tbody>
+        <tr><td><b>WD-2568-0234</b></td><td>JOB-2568-0087</td><td>ซีพี แอ็กซ์ตร้า / ลาดพร้าว</td><td>น้ำยาแอร์ R32 ×1, น้ำยาล้าง ×1</td><td><span class="badge b-blue">ส่งของ</span></td><td><span class="badge b-orange">กำลังจัดส่ง</span></td><td><button class="btn btn-teal" style="font-size:11px;padding:4px 10px">✅ ปิดงานส่ง</button></td></tr>
+        <tr><td><b>WD-2568-0230</b></td><td>JOB-2568-0085</td><td>XYZ จำกัด / บางนา</td><td>มอเตอร์ปั๊ม ×1</td><td><span class="badge b-purple">รับหน้าร้าน</span></td><td><span class="badge b-gray">รอรับ</span></td><td><button class="btn btn-accent" style="font-size:11px;padding:4px 10px">📦 รับของ</button></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="form-section">
+    <div class="box-title">อัพเดทงานจัดส่ง</div>
+    <div class="form-grid">
+      <div class="form-group"><label>เลขเอกสาร</label><input type="text" value="WD-2568-0234" readonly style="background:#F5F5F5"></div>
+      <div class="form-group"><label>วันที่จัดส่งเสร็จ</label><input type="datetime-local" value="2025-03-31T14:00"></div>
+      <div class="form-group full"><label>หมายเหตุ</label><input type="text" placeholder="ระบุหมายเหตุ (ถ้ามี)"></div>
+    </div>
+    <div style="margin-top:10px;font-size:12px;color:#888">เมื่อจัดส่งเสร็จแล้ว → อัพเดทงานส่วนจัดส่งสินค้าและปิดงานจัดส่ง</div>
+  </div>
+</div>
+
+<!-- ========== S8: เสนอราคา ========== -->
+<div class="screen" id="s8">
+  <div class="job-header" style="background:linear-gradient(135deg,#283593,#3949AB)">
+    <div>
+      <h2>เสนอราคา — JOB-2568-0085</h2>
+      <p>แอดมินตรวจสอบ (Approver 2) แล้วทำใบเสนอราคา</p>
+    </div>
+    <span class="badge b-green" style="font-size:13px;padding:6px 14px">งานเสร็จสมบูรณ์</span>
+  </div>
+
+  <div class="form-section">
+    <div class="box-title">🔍 แอดมินตรวจสอบ (Approver 2)</div>
+    <div class="highlight-box">เมื่องานเสร็จสมบูรณ์แล้ว แอดมินจะต้องตรวจสอบรายละเอียดงานที่ช่างบันทึกและคอลเซ็นเตอร์ตรวจสอบอีกรอบ</div>
+    <div class="form-grid">
+      <div class="form-group"><label>เลข JOB งาน</label><input type="text" value="JOB-2568-0085" readonly style="background:#F5F5F5"></div>
+      <div class="form-group">
+        <label>ผลการตรวจสอบข้อมูล</label>
+        <select><option selected>ถูกต้อง</option><option>ไม่ถูกต้อง</option></select>
+      </div>
+      <div class="form-group"><label>ผู้ตรวจสอบงาน Approver 2</label><input type="text" value="วิชาญ เก่งงาน" readonly style="background:#F5F5F5"></div>
+      <div class="form-group"><label>วันที่ตรวจสอบ</label><input type="text" value="30/03/2568 14:00:00" readonly style="background:#F5F5F5"></div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <div class="box-title">📄 บันทึกใบเสนอราคา</div>
+    <div class="form-grid">
+      <div class="form-group"><label>เลข JOB งาน</label><input type="text" value="JOB-2568-0085" readonly style="background:#F5F5F5"></div>
+      <div class="form-group"><label>เลขที่ใบเสนอราคา</label><input type="text" value="QT-2568-0120"></div>
+      <div class="form-group full">
+        <label>รายละเอียดการเสนอราคา</label>
+        <textarea>ค่าซ่อมเครื่องปรับอากาศ ชั้น 2 (เปลี่ยนมอเตอร์ปั๊ม + ค่าแรง + ค่าเดินทาง)</textarea>
+      </div>
+      <div class="form-group">
+        <label>สรุปยอดเงิน</label>
+        <input type="number" value="28000" style="font-weight:700;color:#1B5E20">
+      </div>
+      <div class="form-group">
+        <label>รูปภาพใบเสนอราคา / ไฟล์</label>
+        <div class="photo-upload" style="padding:10px">📄 อัพโหลดไฟล์</div>
+      </div>
+      <div class="form-group"><label>ผู้บันทึกรายการ</label><input type="text" value="วิชาญ เก่งงาน" readonly style="background:#F5F5F5"></div>
+      <div class="form-group"><label>วันที่บันทึก</label><input type="text" value="30/03/2568 15:00:00" readonly style="background:#F5F5F5"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary">💾 บันทึกใบเสนอราคา</button>
+      <button class="btn btn-outline">🖨️ พิมพ์ใบเสนอราคา</button>
+    </div>
+    <div style="margin-top:10px;font-size:12px;color:#888">สถานะหลังบันทึก: <span class="badge b-indigo">เสนอราคาแล้ว</span></div>
+  </div>
+</div>
+
+<!-- ========== S9: ปิดต้นทุน ========== -->
+<div class="screen" id="s9">
+  <div class="job-header">
+    <div>
+      <h2>ปิดต้นทุน — JOB-2568-0085</h2>
+      <p>CM | ซีพี แอ็กซ์ตร้า (มหาชน) | สาขาลาดพร้าว | ยอดขาย: 28,000 บาท</p>
+    </div>
+    <span class="badge b-indigo" style="font-size:13px;padding:6px 14px">เสนอราคาแล้ว</span>
+  </div>
+
+  <div class="form-section">
+    <div class="tabs">
+      <div class="tab active" onclick="showTab('ct1',this)">💰 สรุปต้นทุน</div>
+      <div class="tab" onclick="showTab('ct2',this)">🚗 ต้นทุนเดินทาง</div>
+      <div class="tab" onclick="showTab('ct3',this)">👷 ค่าแรงช่าง</div>
+      <div class="tab" onclick="showTab('ct4',this)">🔧 ค่าฝีมือช่าง</div>
+      <div class="tab" onclick="showTab('ct5',this)">👤 ค่าผู้รับเหมา</div>
+      <div class="tab" onclick="showTab('ct6',this)">📋 ค่าใช้จ่ายอื่น</div>
+    </div>
+
+    <!-- CT1: สรุปต้นทุน -->
+    <div class="tab-content active" id="ct1">
+      <table class="cost-table">
+        <tr><td style="color:#555">1. ต่อรองราคา (CP Axtra: CM=ยอดขาย×5%, อะไหล่=×2%)</td><td style="text-align:right"><input type="number" id="cc1" value="1400" oninput="calcTotal()" style="width:110px;text-align:right;padding:5px 8px"></td></tr>
+        <tr><td style="color:#555">2. สรุปต้นทุนอุปกรณ์ (เบิกสินค้า – คืนสินค้า)</td><td style="text-align:right"><input type="number" id="cc2" value="12500" oninput="calcTotal()" style="width:110px;text-align:right;padding:5px 8px"></td></tr>
+        <tr><td style="color:#555">3. สรุปต้นทุนเดินทาง (เลขไมค์ × 9 บาท/กม.)</td><td style="text-align:right"><input type="number" id="cc3" value="180" oninput="calcTotal()" style="width:110px;text-align:right;padding:5px 8px"></td></tr>
+        <tr><td style="color:#555">4. สรุปค่าแรงช่าง (ชั่วโมง × 183 บาท × จำนวนช่าง)</td><td style="text-align:right"><input type="number" id="cc4" value="2196" oninput="calcTotal()" style="width:110px;text-align:right;padding:5px 8px"></td></tr>
+        <tr><td style="color:#555">5. สรุปค่าใช้จ่ายผู้รับเหมา</td><td style="text-align:right"><input type="number" id="cc5" value="0" oninput="calcTotal()" style="width:110px;text-align:right;padding:5px 8px"></td></tr>
+        <tr><td style="color:#555">6. สรุปค่าใช้จ่ายต่างๆ</td><td style="text-align:right"><input type="number" id="cc6" value="500" oninput="calcTotal()" style="width:110px;text-align:right;padding:5px 8px"></td></tr>
+        <tr class="cost-total"><td style="font-weight:700">รวมต้นทุนทั้งหมด</td><td style="text-align:right;font-size:15px;color:#C62828" id="totalAll">16,776 บาท</td></tr>
+        <tr class="cost-sale"><td style="font-weight:700">รวมยอดขาย (สรุปจากใบเสนอราคาทั้งหมด)</td><td style="text-align:right"><input type="number" id="saleAll" value="28000" oninput="calcTotal()" style="width:110px;text-align:right;padding:5px 8px;font-weight:700;border-color:#2E7D32"></td></tr>
+        <tr class="gp-row"><td>กำไร / GP</td><td style="text-align:right;font-size:17px" id="gpAll">40.1%</td></tr>
+      </table>
+
+      <div class="divider"></div>
+      <div class="section-label">อนุมัติปิดต้นทุน (Approver 3)</div>
+      <div class="approver-grid">
+        <div class="approver-card approved"><div class="role">Approver 1 (Call Center)</div><div class="name">นภา รักงาน</div><div class="sign" style="color:#2E7D32">✅ 29/03/68</div></div>
+        <div class="approver-card approved"><div class="role">Approver 2 (แอดมิน)</div><div class="name">วิชาญ เก่งงาน</div><div class="sign" style="color:#2E7D32">✅ 30/03/68</div></div>
+        <div class="approver-card"><div class="role">Approver 3 (ปิดต้นทุน)</div><div class="name">ผู้จัดการ</div><div class="sign">รอลงนาม</div></div>
+      </div>
+      <div class="form-grid" style="margin-top:14px">
+        <div class="form-group"><label>ผู้ตรวจสอบงาน Approver 3</label><select><option selected>คุณสมหมาย (ผู้จัดการ)</option></select></div>
+        <div class="form-group"><label>หมายเหตุการอนุมัติ</label><input type="text" placeholder="ความเห็น..."></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-teal" style="flex:1;justify-content:center">🔒 อนุมัติและปิด JOB</button>
+        <button class="btn btn-danger">✖ ไม่อนุมัติ (ระบุสาเหตุ)</button>
+      </div>
+      <div style="margin-top:10px;font-size:12px;color:#888">
+        อนุมัติ → <span class="badge b-cyan">ปิด JOB งาน → อนุมัติการปิด JOB</span><br>
+        ไม่อนุมัติ → <span class="badge b-red">ไม่อนุมัติการปิด JOB</span> (ต้องเปิด JOB ใหม่ถ้าจะแก้ไข)<br>
+        <b style="color:#C62828">เมื่ออนุมัติแล้ว จะไม่สามารถแก้ไขอะไรได้เลย</b>
+      </div>
+    </div>
+
+    <!-- CT2: ต้นทุนเดินทาง -->
+    <div class="tab-content" id="ct2">
+      <div class="highlight-box">
+        <b>วิธีคำนวณ:</b> เลขไมค์ที่ 2 – เลขไมค์ที่ 1 = ระยะทาง × 9 บาท/กม.<br>
+        ที่แรกของวัน: เลขไมค์ปัจจุบัน – เลขไมค์ล่าสุดของวันก่อนหน้า (ทะเบียนรถตรงกัน)
+      </div>
+      <table>
+        <thead><tr><th>วัน</th><th>ที่</th><th>ทะเบียนรถ</th><th>เลขไมค์ออก</th><th>เลขไมค์ถึง</th><th>ระยะทาง (กม.)</th><th>ต้นทุน (บาท)</th></tr></thead>
+        <tbody>
+          <tr><td>29 มี.ค.</td><td>1 (แรก)</td><td>กข-5678</td><td>524</td><td>544</td><td>20</td><td style="font-weight:700;color:#1565C0">180</td></tr>
+          <tr><td>29 มี.ค.</td><td>2</td><td>กข-5678</td><td>544</td><td>560</td><td>16</td><td style="font-weight:700;color:#1565C0">144</td></tr>
+          <tr style="background:#F5F7FF;font-weight:700"><td colspan="5" style="text-align:right">สรุปต้นทุนเดินทาง</td><td>36</td><td style="color:#C62828">324</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- CT3: ค่าแรงช่าง -->
+    <div class="tab-content" id="ct3">
+      <div class="highlight-box">
+        <b>วิธีคำนวณ:</b> สรุปชั่วโมงการทำงาน × อัตราค่าแรง 183 บาท/ชม. × จำนวนที่คิดค่าแรง<br>
+        จำนวนลูกทีม: ถ้ามากกว่า 1 คน คำนวณแค่ 1 คน | ถ้าไม่มีลูกทีมไม่คำนวณ
+      </div>
+      <table>
+        <thead><tr><th>วันที่</th><th>หัวหน้าทีม</th><th>ลูกทีม</th><th>เข้างาน</th><th>ออกงาน</th><th>ชั่วโมง</th><th>จำนวนช่าง</th><th>ค่าแรง</th></tr></thead>
+        <tbody>
+          <tr><td>29 มี.ค.</td><td>สมชาย</td><td>สมศักดิ์</td><td>08:55</td><td>14:55</td><td>6</td><td>2</td><td style="font-weight:700;color:#1565C0">2,196</td></tr>
+          <tr style="background:#F5F7FF;font-weight:700"><td colspan="5" style="text-align:right">สรุป</td><td>6 ชม.</td><td>2 คน</td><td style="color:#C62828">2,196</td></tr>
+        </tbody>
+      </table>
+      <div style="margin-top:10px;font-size:12px;color:#888">
+        คำนวณ: หัวหน้าทีม 1 + ลูกทีม 1 (มี 1 คน) = จำนวน 2 คน<br>
+        6 ชม. × 183 บาท × 2 คน = 2,196 บาท
+      </div>
+    </div>
+
+    <!-- CT4: ค่าฝีมือช่าง -->
+    <div class="tab-content" id="ct4">
+      <div class="form-section" style="margin:0;box-shadow:none;padding:0">
+        <div class="box-title">🔧 ค่าฝีมือช่าง (ตรวจสอบแล้วว่าได้รับ)</div>
+        <div class="form-grid">
+          <div class="form-group"><label>เลข JOB งาน</label><input type="text" value="JOB-2568-0085" readonly style="background:#F5F5F5"></div>
+          <div class="form-group"><label>ทีมช่างที่ได้รับค่าฝีมือ</label><input type="text" value="ชาญเทค ทีม C — วิชาญ เก่งงาน"></div>
+          <div class="form-group"><label>สรุปค่าฝีมือที่ได้รับ</label><input type="number" value="3000" style="font-weight:700;color:#1565C0"></div>
+          <div class="form-group"><label>ผู้บันทึก</label><input type="text" value="แอดมิน" readonly style="background:#F5F5F5"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CT5: ค่าผู้รับเหมา -->
+    <div class="tab-content" id="ct5">
+      <div class="form-section" style="margin:0;box-shadow:none;padding:0">
+        <div class="box-title">👤 ประมาณการค่าใช้จ่ายผู้รับเหมา</div>
+        <div class="form-grid">
+          <div class="form-group"><label>เลข JOB งาน</label><input type="text" value="JOB-2568-0085" readonly style="background:#F5F5F5"></div>
+          <div class="form-group"><label>ผู้รับเหมา</label><select><option>ทีม B - นายสมาน</option></select></div>
+          <div class="form-group"><label>วันที่ปฎิบัติงาน</label><input type="date" value="2025-03-29"></div>
+          <div class="form-group full"><label>รายละเอียดค่าใช้จ่าย</label><textarea placeholder="ระบุรายละเอียด...">ค่าแรงผู้รับเหมา 2 คน × 1 วัน = 5,000 บาท</textarea></div>
+          <div class="form-group"><label>สรุปประมาณการ</label><input type="number" value="5000" style="font-weight:700;color:#1565C0"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CT6: ค่าใช้จ่ายอื่น -->
+    <div class="tab-content" id="ct6">
+      <div class="form-section" style="margin:0;box-shadow:none;padding:0">
+        <div class="box-title">📋 บันทึกค่าใช้จ่ายต่างๆ</div>
+        <table>
+          <thead><tr><th>เลขเอกสาร</th><th>ประเภท</th><th>รายละเอียด</th><th>จำนวนเงิน</th></tr></thead>
+          <tbody>
+            <tr><td>EXP-2568-0089</td><td>ค่าที่จอดรถ</td><td>ที่จอดรถสาขาลาดพร้าว</td><td style="font-weight:700">200</td></tr>
+            <tr><td>EXP-2568-0090</td><td>ค่าทางด่วน</td><td>ทางด่วนศรีรัช</td><td style="font-weight:700">300</td></tr>
+            <tr style="background:#F5F7FF;font-weight:700"><td colspan="3" style="text-align:right">สรุปค่าใช้จ่าย</td><td style="color:#C62828">500</td></tr>
+          </tbody>
+        </table>
+        <div class="btn-row"><button class="btn btn-outline">+ เพิ่มรายการค่าใช้จ่าย</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== S10: บัญชี ========== -->
+<div class="screen" id="s10">
+  <div class="job-header" style="background:linear-gradient(135deg,#4A148C,#6A1B9A)">
+    <div>
+      <h2>บัญชี</h2>
+      <p>ตรวจสอบข้อมูลการปิด JOB | ตรวจบิล | วางบิล | รับชำระ</p>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <div class="tabs">
+      <div class="tab active" onclick="showTab('ac1',this)">🔍 ตรวจสอบปิด JOB</div>
+      <div class="tab" onclick="showTab('ac2',this)">🧾 ตรวจบิล/PO</div>
+      <div class="tab" onclick="showTab('ac3',this)">📄 วางบิลลูกค้า</div>
+      <div class="tab" onclick="showTab('ac4',this)">💵 รับชำระ</div>
+    </div>
+
+    <div class="tab-content active" id="ac1">
+      <div class="box-title">ตรวจสอบข้อมูลการปิด JOB</div>
+      <table>
+        <thead><tr><th>เลข JOB</th><th>ลูกค้า</th><th>ยอดขาย</th><th>ต้นทุนรวม</th><th>GP%</th><th>Approver 3</th><th>สถานะ</th><th></th></tr></thead>
+        <tbody>
+          <tr><td><b>JOB-2568-0083</b></td><td>เอบีซี จำกัด</td><td>35,000</td><td>22,400</td><td style="color:#2E7D32;font-weight:700">36.0%</td><td>คุณสมหมาย</td><td><span class="badge b-cyan">อนุมัติ</span></td><td><button class="btn btn-outline" style="font-size:11px;padding:3px 8px">ดู</button></td></tr>
+          <tr><td><b>JOB-2568-0082</b></td><td>ซีพี แอ็กซ์ตร้า</td><td>18,500</td><td>11,200</td><td style="color:#2E7D32;font-weight:700">39.5%</td><td>คุณสมหมาย</td><td><span class="badge b-cyan">อนุมัติ</span></td><td><button class="btn btn-outline" style="font-size:11px;padding:3px 8px">ดู</button></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="tab-content" id="ac2">
+      <div class="box-title">ตรวจบิลที่จัดซื้อนำส่ง + ตรวจใบกำกับภาษี</div>
+      <table>
+        <thead><tr><th>เลข PO</th><th>ผู้จำหน่าย</th><th>จำนวนเงิน</th><th>ใบกำกับภาษี</th><th>สถานะ</th><th></th></tr></thead>
+        <tbody>
+          <tr><td>PO-2568-0045</td><td>บ.อะไหล่ดี จำกัด</td><td>12,500</td><td><span class="badge b-green">ตรวจแล้ว</span></td><td><span class="badge b-teal">พร้อมวางบิล</span></td><td><button class="btn btn-primary" style="font-size:11px;padding:3px 8px">จ่าย</button></td></tr>
+        </tbody>
+      </table>
+      <div style="margin-top:10px;font-size:12px;color:#888">สรุปจ่ายซัพพลายเออร์ตามรอบวางบิล</div>
+    </div>
+
+    <div class="tab-content" id="ac3">
+      <div class="box-title">เปิดบิลตาม PO ที่แอดมินรวบรวม + วางบิลลูกค้า</div>
+      <table>
+        <thead><tr><th>เลขบิล</th><th>ลูกค้า</th><th>JOB อ้างอิง</th><th>จำนวนเงิน</th><th>วันที่วางบิล</th><th>สถานะ</th></tr></thead>
+        <tbody>
+          <tr><td>INV-2568-0078</td><td>ซีพี แอ็กซ์ตร้า</td><td>JOB-2568-0082</td><td>18,500</td><td>31 มี.ค. 68</td><td><span class="badge b-orange">รอชำระ</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="tab-content" id="ac4">
+      <div class="box-title">รับชำระเงินและออกใบเสร็จ</div>
+      <div class="form-grid">
+        <div class="form-group"><label>เลขบิล</label><select><option selected>INV-2568-0078 — ซีพี แอ็กซ์ตร้า</option></select></div>
+        <div class="form-group"><label>จำนวนเงิน</label><input type="number" value="18500"></div>
+        <div class="form-group"><label>วันที่รับชำระ</label><input type="date" value="2025-04-30"></div>
+        <div class="form-group"><label>วิธีชำระ</label><select><option selected>โอนเงิน</option><option>เช็ค</option></select></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary">💾 บันทึกรับชำระ</button>
+        <button class="btn btn-outline">🧾 ออกใบเสร็จ</button>
+      </div>
+      <div style="margin-top:10px;font-size:12px;color:#888">เมื่อครบกำหนดตามดีล → บันทึกการรับชำระและออกใบเสร็จ</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== S11: Swim Lane ========== -->
+<div class="screen" id="s11">
+  <div class="flow-box">
+    <div class="box-title">🏊 Swim Lane — บทบาทและขั้นตอนการทำงาน (8 ฝ่าย)</div>
+    <div style="overflow-x:auto">
+      <div class="swimlane" style="min-width:1100px">
+        <div class="swim-header">Call Center</div>
+        <div class="swim-header">ช่างชาญเทค</div>
+        <div class="swim-header">แอดมินช่าง</div>
+        <div class="swim-header">สต็อค</div>
+        <div class="swim-header">จัดซื้อ</div>
+        <div class="swim-header">แมส/จัดส่ง</div>
+        <div class="swim-header">แอดมิน</div>
+        <div class="swim-header">บัญชี</div>
+
+        <!-- Row 1 -->
+        <div class="swim-cell"><div class="task active">รับงานจากลูกค้า</div><div class="task">สร้างเลข JOB</div></div>
+        <div class="swim-cell"><div class="task">ตรวจสอบงาน + เบิกอะไหล่เบื้องต้น</div></div>
+        <div class="swim-cell"><div class="task">มีเบิกอะไหล่ → ทำเรื่องเบิก</div></div>
+        <div class="swim-cell"><div class="task">จ่ายของตามใบเบิก</div></div>
+        <div class="swim-cell"><div class="task">เมื่อได้รับ PR → เปรียบเทียบราคา</div></div>
+        <div class="swim-cell"><div class="task">วิ่งงานตามมอบหมาย</div></div>
+        <div class="swim-cell"><div class="task">ตรวจสอบข้อมูลจาก Call Center</div></div>
+        <div class="swim-cell"><div class="task">ตรวจสอบข้อมูลปิด JOB</div></div>
+
+        <!-- Row 2 -->
+        <div class="swim-cell"><div class="task">CM/PM → มอบหมายช่าง</div><div class="task">อะไหล่ → ตั้งเบิก</div></div>
+        <div class="swim-cell"><div class="task">เช็คอินเข้าหน้างาน</div><div class="task">ตรวจเช็คสาเหตุ</div></div>
+        <div class="swim-cell"><div class="task">ส่งของ → จ่ายงานจัดส่ง/แมส</div><div class="task">อัพเดพจัดส่ง → ปิดงานจัดส่ง</div></div>
+        <div class="swim-cell"><div class="task">ของไม่มี/ต่ำ MIN → สั่งของ</div><div class="task">เปิด PR</div></div>
+        <div class="swim-cell"><div class="task">เปิด PO ส่งผู้จำหน่าย</div></div>
+        <div class="swim-cell"></div>
+        <div class="swim-cell"><div class="task">เสนอราคาลูกค้า</div><div class="task">ตรวจค่าใช้จ่าย + บันทึก</div></div>
+        <div class="swim-cell"><div class="task">ตรวจบิลจัดซื้อ</div><div class="task">ตรวจใบกำกับภาษี</div></div>
+
+        <!-- Row 3 -->
+        <div class="swim-cell"><div class="task">ติดตามช่างเข้างาน</div><div class="task">ตรวจสอบข้อมูลช่าง</div></div>
+        <div class="swim-cell"><div class="task">ลงรายละเอียดซ่อม + รูป</div><div class="task">ปิดงาน / พักงาน</div></div>
+        <div class="swim-cell"></div>
+        <div class="swim-cell"><div class="task">ได้ของ → รับเข้าสินค้า</div><div class="task">รวบรวมบิลส่งจัดซื้อ</div></div>
+        <div class="swim-cell"><div class="task">ตรวจบิล + รายงานส่งบัญชี</div></div>
+        <div class="swim-cell"></div>
+        <div class="swim-cell"><div class="task">บันทึกค่าผู้รับเหมา</div><div class="task">บันทึกเลขไมค์คำนวณเดินทาง</div></div>
+        <div class="swim-cell"><div class="task">ตรวจค่าใช้จ่าย</div><div class="task">ตรวจค่าผู้รับเหมา</div></div>
+
+        <!-- Row 4 -->
+        <div class="swim-cell"><div class="task">ติดตามเบิกอะไหล่</div><div class="task">ส่งเอกสารให้แอดมิน</div></div>
+        <div class="swim-cell"></div>
+        <div class="swim-cell"></div>
+        <div class="swim-cell"></div>
+        <div class="swim-cell"><div class="task">มีใบซื้อ/รับหน้าร้าน → จ่ายงานแมส</div></div>
+        <div class="swim-cell"></div>
+        <div class="swim-cell"><div class="task">ชม.เข้า-ออก → ค่าแรงช่าง</div><div class="task">บันทึกค่าฝีมือช่าง</div></div>
+        <div class="swim-cell"><div class="task">ตรวจค่าฝีมือช่าง</div></div>
+
+        <!-- Row 5 -->
+        <div class="swim-cell"></div>
+        <div class="swim-cell"></div>
+        <div class="swim-cell"></div>
+        <div class="swim-cell"></div>
+        <div class="swim-cell"></div>
+        <div class="swim-cell"></div>
+        <div class="swim-cell"><div class="task" style="background:#E8F5E9;color:#1B5E20;border:1px solid #81C784">ปิด JOB / QT</div><div class="task">PO ออก → ส่งบัญชีเปิดบิล</div></div>
+        <div class="swim-cell"><div class="task" style="background:#E8F5E9;color:#1B5E20;border:1px solid #81C784">เปิดบิล/วางบิลลูกค้า</div><div class="task">ครบกำหนด → รับชำระ+ใบเสร็จ</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="flow-box">
+    <div class="box-title">📊 สถานะงานทั้งหมด (Status Flow)</div>
+    <div class="flow-steps" style="flex-wrap:wrap;gap:6px">
+      <div class="step"><div class="step-box" style="font-size:10.5px">รอมอบหมาย</div><div class="step-arr">→</div></div>
+      <div class="step"><div class="step-box" style="font-size:10.5px">รอช่างเข้าดำเนินการ</div><div class="step-arr">→</div></div>
+      <div class="step"><div class="step-box" style="font-size:10.5px">กำลังดำเนินการ</div><div class="step-arr">→</div></div>
+      <div class="step"><div class="step-box" style="font-size:10.5px;background:#FFF3E0;border-color:#FF8F00;color:#E65100">รอตรวจสอบงาน</div><div class="step-arr">→</div></div>
+      <div class="step"><div class="step-box" style="font-size:10.5px">↗ รอดำเนินการ (พัก+ไม่เบิก)</div></div>
+    </div>
+    <div class="flow-steps" style="flex-wrap:wrap;gap:6px;margin-top:6px">
+      <div class="step"><div class="step-arr" style="visibility:hidden">→</div></div>
+      <div class="step"><div class="step-arr" style="visibility:hidden">→</div></div>
+      <div class="step"><div class="step-arr" style="visibility:hidden">→</div></div>
+      <div class="step"><div class="step-box" style="font-size:10.5px;background:#F3E5F5;border-color:#6A1B9A;color:#6A1B9A">↗ รอจัดส่งอะไหล่</div></div>
+      <div class="step"><div class="step-arr" style="visibility:hidden">→</div></div>
+      <div class="step"><div class="step-box" style="font-size:10.5px;background:#F3E5F5;border-color:#6A1B9A;color:#6A1B9A">↗ รออนุมัติเปลี่ยนอะไหล่</div></div>
+    </div>
+    <div class="flow-steps" style="flex-wrap:wrap;gap:6px;margin-top:8px">
+      <div class="step"><div class="step-box" style="font-size:10.5px;background:#E0F2F1;border-color:#00897B;color:#00695C">งานเสร็จสมบูรณ์</div><div class="step-arr">→</div></div>
+      <div class="step"><div class="step-box" style="font-size:10.5px;background:#E8EAF6;border-color:#283593;color:#283593">เสนอราคาแล้ว</div><div class="step-arr">→</div></div>
+      <div class="step"><div class="step-box" style="font-size:10.5px;background:#E8F5E9;border-color:#2E7D32;color:#1B5E20">ปิด JOB งาน</div><div class="step-arr">→</div></div>
+      <div class="step"><div class="step-box done" style="font-size:10.5px">อนุมัติการปิด JOB</div></div>
+    </div>
+    <div style="margin-top:8px;font-size:11px;color:#C62828;font-weight:600">
+      * เมื่ออนุมัติการปิด JOB แล้ว จะไม่สามารถแก้ไขอะไรได้เลย ถ้าต้องแก้ไขหรือเข้างานเดิมซ้ำต้องเปิด JOB ใหม่เท่านั้น
+    </div>
+  </div>
+</div>
+
+  </div>
+</div>
+
+<script>
+const titles={s1:'แดชบอร์ด',s2:'รับงาน (Call Center)',s3:'มอบหมายงาน',s4:'บันทึกการทำงาน (ช่าง)',s5:'ตรวจสอบงาน (Approver 1)',s6:'เบิก-ส่ง-คืน สินค้า',s7:'จัดส่ง / แมส',s8:'เสนอราคา (Approver 2)',s9:'ปิดต้นทุน (Approver 3)',s10:'บัญชี',s11:'Swim Lane'};
+function go(id,el){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  el.classList.add('active');
+  document.getElementById('topTitle').textContent=titles[id];
+}
+function showTab(id,el){
+  el.closest('.form-section').querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.closest('.form-section').querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById(id).classList.add('active');
+}
+function selJob(row){
+  row.closest('tbody').querySelectorAll('tr').forEach(r=>{r.classList.remove('selected');r.querySelector('.sel-dot').classList.remove('on')});
+  row.classList.add('selected');row.querySelector('.sel-dot').classList.add('on');
+}
+function calcTotal(){
+  const ids=['cc1','cc2','cc3','cc4','cc5','cc6'];
+  const cost=ids.reduce((s,id)=>s+(parseFloat(document.getElementById(id).value)||0),0);
+  const sale=parseFloat(document.getElementById('saleAll').value)||0;
+  document.getElementById('totalAll').textContent=cost.toLocaleString('th-TH')+' บาท';
+  const gp=sale>0?((sale-cost)/sale*100):0;
+  const el=document.getElementById('gpAll');
+  el.textContent=(gp>=0?'+':'')+gp.toFixed(1)+'% (กำไร '+(sale-cost).toLocaleString('th-TH')+' บาท)';
+  el.style.color=gp<0?'#FF5252':gp<15?'#FFD54F':'#A5D6A7';
+}
+function toggleApproveType(){
+  const v=document.getElementById('approveType').value;
+  document.getElementById('approveSubStatus').style.display=v==='ไม่ต้องเสนอราคาขออนุมัติ'?'none':'block';
+}
+function toggleTeam(sel){
+  const sub=document.getElementById('subcontractor');
+  if(sub)sub.style.display=sel.value==='ผู้รับเหมา'?'block':'none';
+}
+function togglePO(sel){
+  const f=document.getElementById('poField');
+  if(f)f.style.display=sel.value==='มีเลขคำสั่งงาน'?'block':'none';
+}
+</script>
+</body>
+</html>
