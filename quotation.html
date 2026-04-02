@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ใบเสนอราคา — ระบบ FlowJob</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Sarabun',sans-serif;background:#fff;color:#222;font-size:14px;line-height:1.6}
+@page{size:A4;margin:12mm 15mm}
+.page{max-width:794px;margin:0 auto;padding:40px 48px;min-height:1120px;position:relative}
+
+/* HEADER */
+.doc-header{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:20px;border-bottom:3px solid #1565C0}
+.doc-brand h1{font-size:28px;font-weight:800;color:#1565C0;letter-spacing:-.5px}
+.doc-brand .tagline{font-size:12px;color:#64748B;margin-top:2px}
+.doc-title{text-align:right}
+.doc-title h2{font-size:22px;font-weight:700;color:#1E293B}
+.doc-title h2 span{color:#1565C0}
+.doc-meta{font-size:12px;color:#64748B;margin-top:4px}
+.doc-meta b{color:#1E293B}
+
+/* INFO GRID */
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:20px 0;padding:16px 0;border-bottom:1px solid #E2E8F0}
+.info-box .label{font-size:10.5px;text-transform:uppercase;letter-spacing:.8px;color:#94A3B8;font-weight:700;margin-bottom:6px}
+.info-box .name{font-size:15px;font-weight:700;color:#1E293B}
+.info-box .detail{font-size:12.5px;color:#475569;line-height:1.7}
+
+/* SECTION */
+.section{margin:20px 0}
+.section-title{font-size:14px;font-weight:700;color:#1565C0;margin-bottom:10px;padding-bottom:6px;border-bottom:2px solid #E3F2FD;display:flex;align-items:center;gap:6px}
+.section-title .num{background:#1565C0;color:#fff;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+
+/* TABLE */
+table{width:100%;border-collapse:collapse;margin:8px 0}
+th{background:#F1F5F9;color:#475569;font-weight:700;padding:9px 12px;text-align:left;font-size:12px;border-bottom:2px solid #CBD5E1}
+td{padding:9px 12px;border-bottom:1px solid #F1F5F9;font-size:13px;vertical-align:top}
+.r{text-align:right}
+.c{text-align:center}
+.total-row td{background:#EFF6FF;font-weight:700;font-size:13.5px;border-bottom:2px solid #93C5FD}
+.grand-row td{background:#1565C0;color:#fff;font-weight:700;font-size:14px}
+.sub{color:#64748B;font-size:11.5px;padding-left:16px}
+
+/* PHASE */
+.phase-card{background:#FAFBFF;border:1px solid #E2E8F0;border-radius:8px;padding:14px 16px;margin-bottom:12px;border-left:4px solid #1565C0}
+.phase-card.p2{border-left-color:#FF8F00}
+.phase-title{font-size:13px;font-weight:700;color:#1E293B;margin-bottom:4px}
+.phase-detail{font-size:12px;color:#475569}
+.phase-price{float:right;font-size:16px;font-weight:800;color:#1565C0}
+.phase-card.p2 .phase-price{color:#FF8F00}
+.phase-time{display:inline-block;background:#E3F2FD;color:#1565C0;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;margin-top:4px}
+
+/* FLOW */
+.flow-mini{display:flex;align-items:center;gap:0;flex-wrap:wrap;margin:10px 0;row-gap:4px}
+.flow-mini .s{background:#E3F2FD;border:1.5px solid #90CAF9;border-radius:14px;padding:3px 10px;font-size:10.5px;font-weight:600;color:#1565C0;white-space:nowrap}
+.flow-mini .s.done{background:#E8F5E9;border-color:#81C784;color:#1B5E20}
+.flow-mini .a{color:#90CAF9;font-size:13px;margin:0 3px}
+
+/* TERMS */
+.terms{font-size:12px;color:#475569;line-height:1.8}
+.terms li{margin-bottom:3px}
+.terms b{color:#1E293B}
+
+/* SIGN */
+.sign-grid{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:36px;padding-top:20px}
+.sign-box{text-align:center}
+.sign-line{border-bottom:1px solid #333;height:50px;margin-bottom:6px}
+.sign-label{font-size:12px;color:#475569}
+.sign-name{font-size:13px;font-weight:600;color:#1E293B}
+.sign-date{font-size:11px;color:#94A3B8;margin-top:2px}
+
+/* NOTE */
+.note{background:#FFF8E1;border:1px solid #FFE082;border-radius:6px;padding:10px 14px;font-size:12px;color:#F57F17;margin:12px 0}
+.note b{color:#E65100}
+.highlight{background:#E8F5E9;border:1px solid #A5D6A7;border-radius:6px;padding:10px 14px;font-size:12px;color:#1B5E20;margin:12px 0}
+
+/* FOOTER */
+.doc-footer{position:absolute;bottom:40px;left:48px;right:48px;text-align:center;font-size:10.5px;color:#94A3B8;border-top:1px solid #E2E8F0;padding-top:10px}
+
+/* PAGE BREAK */
+.page-break{page-break-before:always}
+
+@media print{
+  body{background:#fff}
+  .page{padding:0;box-shadow:none}
+  .no-print{display:none}
+}
+@media screen{
+  .page{box-shadow:0 2px 20px rgba(0,0,0,.1);margin:20px auto;border-radius:4px}
+}
+</style>
+</head>
+<body>
+
+<!-- ==================== PAGE 1 ==================== -->
+<div class="page">
+
+  <!-- HEADER -->
+  <div class="doc-header">
+    <div class="doc-brand">
+      <h1>FlowJob</h1>
+      <div class="tagline">ระบบจัดการงานบริการครบวงจร</div>
+    </div>
+    <div class="doc-title">
+      <h2><span>ใบเสนอราคา</span> / Quotation</h2>
+      <div class="doc-meta">
+        เลขที่: <b>QT-2568-0001</b><br>
+        วันที่: <b>31 มีนาคม 2568</b><br>
+        ใช้ได้ถึง: <b>30 เมษายน 2568</b>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- PROJECT -->
+  <div class="section">
+    <div class="section-title"><div class="num">1</div> รายละเอียดโครงการ</div>
+    <table>
+      <tr><td style="width:160px;font-weight:600;color:#475569">ชื่อโครงการ</td><td><b>FlowJob — ระบบจัดการงานบริการครบวงจร</b></td></tr>
+      <tr><td style="font-weight:600;color:#475569">วัตถุประสงค์</td><td>พัฒนาระบบ Web Application สำหรับจัดการงานบริการ/ซ่อมบำรุง ตั้งแต่รับงาน มอบหมายช่าง บันทึกการทำงาน ตรวจสอบ เบิกอะไหล่ เสนอราคา ปิดต้นทุน ไปจนถึงบัญชี — ทดแทนระบบ AppSheet + Excel ที่ใช้งานอยู่</td></tr>
+      <tr><td style="font-weight:600;color:#475569">ผู้ใช้งาน</td><td>8 บทบาท: Call Center, ช่างชาญเทค, แอดมินช่าง, สต็อค, จัดซื้อ, แมส/จัดส่ง, แอดมิน, บัญชี</td></tr>
+      <tr><td style="font-weight:600;color:#475569">ประเภทงาน</td><td>CM (งานซ่อม), PM (งานล้าง), ขายอะไหล่, อื่นๆ</td></tr>
+      <tr><td style="font-weight:600;color:#475569">Approver</td><td>3 ระดับ: Call Center (App.1) → แอดมิน (App.2) → ผู้จัดการ (App.3)</td></tr>
+    </table>
+  </div>
+
+  <!-- FLOW -->
+  <div class="section">
+    <div class="section-title"><div class="num">2</div> ขั้นตอนการทำงานหลัก (Job Flow)</div>
+    <div class="flow-mini">
+      <div class="s">รับงาน</div><div class="a">→</div>
+      <div class="s">มอบหมาย</div><div class="a">→</div>
+      <div class="s">เช็คอิน</div><div class="a">→</div>
+      <div class="s">ดำเนินงาน</div><div class="a">→</div>
+      <div class="s">ตรวจสอบ</div><div class="a">→</div>
+      <div class="s">เสนอราคา</div><div class="a">→</div>
+      <div class="s">ปิดต้นทุน</div><div class="a">→</div>
+      <div class="s done">ปิด JOB</div>
+    </div>
+  </div>
+
+  <!-- SCOPE -->
+  <div class="section">
+    <div class="section-title"><div class="num">3</div> ขอบเขตงานและราคา</div>
+
+    <div class="phase-card">
+      <div class="phase-price">89,000 .-</div>
+      <div class="phase-title">Part 1 — ระบบหลัก (Core System)</div>
+      <div class="phase-detail">ใช้งานได้จริงทันทีหลังส่งมอบ</div>
+      <div class="phase-time">6 สัปดาห์</div>
+    </div>
+
+    <table>
+      <thead><tr><th style="width:30px">#</th><th>รายการ</th><th style="width:140px;text-align:right">ราคา (บาท)</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><b>แดชบอร์ด</b> — สรุปสถานะงาน, Flow Chart, ตารางงานล่าสุด, Filter</td><td class="r">8,000</td></tr>
+        <tr><td>2</td><td><b>รับงาน (Call Center)</b> — สร้าง JOB อัตโนมัติ, ลูกค้า/สาขา, ประเภทงาน CM/PM/อะไหล่, สถานะเลขคำสั่งงาน, คอนแทรค</td><td class="r">12,000</td></tr>
+        <tr><td>3</td><td><b>มอบหมายงาน</b> — เลขงานประจำวัน (รันออโต้/เดือน), ทีมชาญเทค/ผู้รับเหมา, หัวหน้าทีม+ลูกทีม, ทะเบียนรถ, หลายวัน/JOB</td><td class="r">14,000</td></tr>
+        <tr><td>4</td><td><b>บันทึกการทำงาน (ช่าง)</b> — เช็คอิน GPS + เลขไมค์รถ, ตรวจเช็คงาน+รูปภาพ, พักงาน/ปิดงาน, ใบเซอร์วิส</td><td class="r">18,000</td></tr>
+        <tr><td>5</td><td><b>ตรวจสอบงาน (Approver 1)</b> — ตรวจสอบข้อมูลช่าง, ประเภทรายการ 3 แบบ, ตั้งเบิกอะไหล่, สถานะย่อย</td><td class="r">14,000</td></tr>
+        <tr><td>6</td><td><b>ระบบ Login / Permission</b> — สิทธิ์ตามบทบาท 8 ฝ่าย, Master Data (ลูกค้า/สาขา/ช่าง/รถ)</td><td class="r">10,000</td></tr>
+        <tr><td>7</td><td><b>Mobile Responsive</b> — หน้าช่างใช้งานบนมือถือได้ (เช็คอิน/ถ่ายรูป/บันทึก)</td><td class="r">8,000</td></tr>
+        <tr><td>8</td><td><b>แจ้งเตือน</b> — Line / In-app notification เมื่อสถานะเปลี่ยน, งานใหม่, รออนุมัติ</td><td class="r">5,000</td></tr>
+        <tr class="total-row"><td></td><td><b>รวม Part 1</b></td><td class="r">89,000</td></tr>
+      </tbody>
+    </table>
+
+    <div class="phase-card p2" style="margin-top:16px">
+      <div class="phase-price">60,000 .-</div>
+      <div class="phase-title">Part 2 — ระบบเพิ่มเติม (Extended System)</div>
+      <div class="phase-detail">ต่อยอดหลัง Part 1 เสร็จ</div>
+      <div class="phase-time">4-6 สัปดาห์</div>
+    </div>
+
+    <table>
+      <thead><tr><th style="width:30px">#</th><th>รายการ</th><th style="width:140px;text-align:right">ราคา (บาท)</th></tr></thead>
+      <tbody>
+        <tr><td>9</td><td><b>เบิก-ส่ง-คืน สินค้า</b> — 3 ประเภท (เบิก/ส่ง/คืน), คำนวณราคา, สต็อค MIN, เปิด PR</td><td class="r">12,000</td></tr>
+        <tr><td>10</td><td><b>จัดส่ง / แมส</b> — รายการจัดส่ง, ติดตามสถานะ, ปิดงานจัดส่ง</td><td class="r">5,000</td></tr>
+        <tr><td>11</td><td><b>เสนอราคา (Approver 2)</b> — แอดมินตรวจสอบ, ใบเสนอราคา, อัพโหลดไฟล์, สรุปยอด</td><td class="r">8,000</td></tr>
+        <tr><td>12</td><td><b>ปิดต้นทุน (Approver 3)</b> — คำนวณ 6 หมวด: ต่อรองราคา (CP 5%/2%), อุปกรณ์, เดินทาง (ไมค์×9บาท), ค่าแรง (ชม.×183บาท), ผู้รับเหมา, อื่นๆ | สรุป GP</td><td class="r">15,000</td></tr>
+        <tr><td>13</td><td><b>บัญชี</b> — ตรวจปิด JOB, ตรวจบิล/PO/ใบกำกับภาษี, วางบิลลูกค้า, รับชำระ+ใบเสร็จ</td><td class="r">10,000</td></tr>
+        <tr><td>14</td><td><b>รายงาน + Export</b> — สรุปงาน, GP รายเดือน, Export Excel/PDF, พิมพ์ใบเสนอราคา/ใบเซอร์วิส</td><td class="r">6,000</td></tr>
+        <tr><td>15</td><td><b>Testing + Deploy + สอนใช้งาน</b></td><td class="r">4,000</td></tr>
+        <tr class="total-row"><td></td><td><b>รวม Part 2</b></td><td class="r">60,000</td></tr>
+      </tbody>
+    </table>
+
+    <table style="margin-top:16px">
+      <tr class="grand-row"><td></td><td><b>รวมทั้งสิ้น (Part 1 + Part 2)</b></td><td class="r" style="font-size:18px;width:140px">149,000 .-</td></tr>
+    </table>
+
+    <div class="highlight">
+      <b>สิ่งที่ท่านจะได้รับ:</b> Source Code ทั้งหมด (Frontend + Backend) | Database + Migration Script | Deploy บน Server | สอนใช้งาน | Support ฟรี 3 เดือนแรก
+    </div>
+  </div>
+
+  <div class="doc-footer">
+    ใบเสนอราคาเลขที่ QT-2568-0001 | หน้า 1/2
+  </div>
+</div>
+
+<!-- ==================== PAGE 2 ==================== -->
+<div class="page page-break">
+
+  <div class="doc-header" style="padding-bottom:14px;border-bottom:2px solid #E2E8F0">
+    <div><b style="color:#1565C0">FlowJob</b> — ใบเสนอราคา QT-2568-0001</div>
+    <div style="font-size:12px;color:#64748B">หน้า 2/2</div>
+  </div>
+
+  <!-- TIMELINE -->
+  <div class="section" style="margin-top:20px">
+    <div class="section-title"><div class="num">4</div> ระยะเวลาดำเนินงาน</div>
+    <table>
+      <thead><tr><th>Phase</th><th>รายละเอียด</th><th class="c" style="width:100px">ระยะเวลา</th><th class="c" style="width:100px">ส่งมอบ</th></tr></thead>
+      <tbody>
+        <tr><td><b>Phase 0</b></td><td>ยืนยัน Requirement + ออกแบบ Database</td><td class="c">1 สัปดาห์</td><td class="c">สัปดาห์ที่ 1</td></tr>
+        <tr><td><b>Phase 1</b></td><td>Part 1: รับงาน + มอบหมาย + บันทึกการทำงาน + ตรวจสอบ + Dashboard</td><td class="c">5 สัปดาห์</td><td class="c">สัปดาห์ที่ 6</td></tr>
+        <tr><td><b>Phase 2</b></td><td>Part 2: สินค้า/อะไหล่ + เสนอราคา + ปิดต้นทุน + บัญชี</td><td class="c">4 สัปดาห์</td><td class="c">สัปดาห์ที่ 10</td></tr>
+        <tr><td><b>Phase 3</b></td><td>Testing + แก้ไข + Deploy + สอนใช้งาน</td><td class="c">2 สัปดาห์</td><td class="c">สัปดาห์ที่ 12</td></tr>
+        <tr class="total-row"><td></td><td><b>รวมระยะเวลา</b></td><td class="c"><b>12 สัปดาห์</b></td><td class="c"><b>~3 เดือน</b></td></tr>
+      </tbody>
+    </table>
+    <div class="note"><b>หมายเหตุ:</b> Part 1 สามารถใช้งานจริงได้ตั้งแต่สัปดาห์ที่ 6 ไม่ต้องรอจบทั้งโปรเจค</div>
+  </div>
+
+  <!-- PAYMENT -->
+  <div class="section">
+    <div class="section-title"><div class="num">5</div> เงื่อนไขการชำระเงิน</div>
+    <table>
+      <thead><tr><th>งวดที่</th><th>เงื่อนไข</th><th class="r" style="width:120px">จำนวนเงิน</th></tr></thead>
+      <tbody>
+        <tr><td><b>งวด 1</b></td><td>เมื่อตกลงเริ่มงาน (มัดจำ)</td><td class="r"><b>30,000</b></td></tr>
+        <tr><td><b>งวด 2</b></td><td>เมื่อส่งมอบ Part 1 — ใช้งานได้จริง</td><td class="r"><b>59,000</b></td></tr>
+        <tr><td><b>งวด 3</b></td><td>เมื่อส่งมอบ Part 2 — ครบทุกโมดูล</td><td class="r"><b>40,000</b></td></tr>
+        <tr><td><b>งวด 4</b></td><td>เมื่อ UAT ผ่าน + Deploy เรียบร้อย</td><td class="r"><b>20,000</b></td></tr>
+        <tr class="total-row"><td></td><td><b>รวมทั้งสิ้น</b></td><td class="r" style="font-size:16px"><b>149,000</b></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- MAINTENANCE -->
+  <div class="section">
+    <div class="section-title"><div class="num">6</div> บริการหลังส่งมอบ</div>
+    <table>
+      <thead><tr><th>รายการ</th><th class="r" style="width:160px">ราคา</th></tr></thead>
+      <tbody>
+        <tr><td>Maintenance + Support (แก้ Bug, ปรับแต่งเล็กน้อย)</td><td class="r"><b>ฟรี 3 เดือนแรก</b><br><span style="color:#64748B;font-size:12px">หลังจากนั้น 3,000 บาท/เดือน</span></td></tr>
+        <tr><td>Server / Hosting (ถ้าต้องการให้ดูแล)</td><td class="r"><span style="color:#64748B;font-size:12px">1,500 - 3,000 บาท/เดือน</span></td></tr>
+        <tr><td>พัฒนาฟีเจอร์เพิ่มเติม</td><td class="r"><span style="color:#64748B;font-size:12px">ตามตกลง (คิดตามจริง)</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- TECH -->
+  <div class="section">
+    <div class="section-title"><div class="num">7</div> เทคโนโลยีที่ใช้</div>
+    <table>
+      <tr><td style="width:120px;font-weight:600;color:#475569">Frontend</td><td>Vue 3 + TypeScript + UI Component Library</td></tr>
+      <tr><td style="font-weight:600;color:#475569">Backend</td><td>.NET 8 Web API / Node.js</td></tr>
+      <tr><td style="font-weight:600;color:#475569">Database</td><td>PostgreSQL / SQL Server</td></tr>
+      <tr><td style="font-weight:600;color:#475569">Hosting</td><td>Docker + VPS / Cloud</td></tr>
+    </table>
+  </div>
+
+  <!-- TERMS -->
+  <div class="section">
+    <div class="section-title"><div class="num">8</div> เงื่อนไขทั่วไป</div>
+    <ol class="terms">
+      <li>ราคานี้ <b>ยังไม่รวม VAT</b> และค่า Server/Hosting รายเดือน</li>
+      <li>ขอบเขตงานเป็นไปตามที่ระบุในใบเสนอราคานี้ หากมีการเปลี่ยนแปลง Scope จะตกลงราคาเพิ่มเติมร่วมกัน</li>
+      <li>ลูกค้าจะได้รับ <b>Source Code ทั้งหมด</b> (Frontend + Backend) เมื่อชำระเงินครบถ้วน</li>
+      <li>ใบเสนอราคานี้มีอายุ <b>30 วัน</b> นับจากวันที่ออกเอกสาร</li>
+      <li>ระยะเวลาดำเนินงานเริ่มนับจากวันที่ได้รับเงินมัดจำงวดที่ 1 และได้รับข้อมูลที่จำเป็น</li>
+      <li>ฟรี Support <b>3 เดือนแรก</b> หลังส่งมอบ (แก้ Bug ที่เกิดจากระบบ ไม่รวมการแก้ไข Scope ใหม่)</li>
+    </ol>
+  </div>
+
+  
+  <div class="doc-footer">
+    ใบเสนอราคาเลขที่ QT-2568-0001 | หน้า 2/2
+  </div>
+</div>
+
+</body>
+</html>
